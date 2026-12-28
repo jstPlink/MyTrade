@@ -1,0 +1,17 @@
+'use strict';
+// Quali comunità di Reddit contano e come si riconosce il mercato di cui si parla. Scelte il 28/12/2026 per argomento, prima di vedere qualunque effetto sui prezzi.
+// Fuori: raccolte automatiche di notizie, comunità di promozione (CryptoMoonShots e simili) e profili personali.
+const CRIPTO = { bitcoin: 'BTC', btc: 'BTC', bitcoinmarkets: 'BTC', bitcoinbeginners: 'BTC', bitcoinmining: 'BTC', bitcoinuk: 'BTC', bitcoinca: 'BTC', bitcoinaus: 'BTC', ethereum: 'ETH', ethtrader: 'ETH', ethfinance: 'ETH', ethstaker: 'ETH', ethermining: 'ETH', solana: 'SOL', ripple: 'XRP', xrp: 'XRP', cardano: 'ADA', litecoin: 'LTC', litecoinmarkets: 'LTC', chainlink: 'LINK', linktrader: 'LINK', dogecoin: 'DOGE', zec: 'ZEC', nearprotocol: 'NEAR', bittensor_: 'TAO', bittensor: 'TAO', hyperliquid1: 'HYPE', hyperliquid: 'HYPE',
+  cryptocurrency: null, cryptomarkets: null, cryptocurrencies: null, cryptocurrencytrading: null, altcoin: null, cryptotechnology: null, satoshistreetbets: null, binance: null, coinbase: null, kraken: null, defi: null, cryptocurrencymemes: null, kucoin: null, tether: null, monero: null, algorand: null, polkadot: null, stellar: null, tezos: null, iota: null, nanocurrency: null, vechain: null, bitcoincash: null };
+const FINANZA = { wallstreetbets: null, stocks: null, investing: null, stockmarket: null, options: null, thetagang: null, daytrading: null, swingtrading: null, algotrading: null, forex: null, economy: null, economics: null, finance: null, securityanalysis: null, valueinvesting: null, dividends: null, etfs: null, bogleheads: null, robinhood: null, robinhoodpennystocks: null, pennystocks: null, wallstreetbetselite: null, smallstreetbets: null, trading: null, futurestrading: null, spacs: null, nvda_stock: 'NVDA', nvidiastock: 'NVDA', aapl: 'AAPL', applestock: 'AAPL', teslainvestorsclub: 'TSLA', realtesla: 'TSLA', tslalounge: 'TSLA', mstr: 'MSTR', amzn: 'AMZN', gold: 'GLD', wallstreetgold: 'GLD', spy: 'SPY' };
+// Nomi scritti nel testo. Le sigle che sono anche parole comuni (near, link, sol, meta, gold…) valgono solo scritte in maiuscolo o col dollaro.
+const NOMI = {
+  BTC: /\b(?:bitcoins?|btc)\b/i, ETH: /\b(?:ethereum|ether|eth)\b/i, SOL: /\bsolana\b|\$sol\b/i, XRP: /\b(?:xrp|ripple)\b/i, ADA: /\bcardano\b|\$ada\b|\bADA\b/, LTC: /\b(?:litecoins?|ltc)\b/i, LINK: /\bchainlink\b|\$link\b|\bLINK\b/, DOGE: /\b(?:dogecoins?|doge)\b/i, ZEC: /\b(?:zcash|zec)\b/i, NEAR: /\bnear protocol\b|\$near\b/i, TAO: /\bbittensor\b|\$tao\b/i, HYPE: /\bhyperliquid\b|\$hype\b/i };
+const AZIONI = { NVDA: /\b(?:nvda|nvidia)\b/i, AAPL: /\baapl\b|\$apple\b|\bApple\b/, GOOGL: /\b(?:googl?|GOOGL?|Google|Alphabet)\b/, AMZN: /\b(?:amzn|AMZN|Amazon)\b/, META: /\$(?:meta|fb)\b|\b(?:META|FB|Facebook)\b/, TSLA: /\b(?:tsla|tesla)\b/i, MSTR: /\b(?:mstr|microstrategy)\b/i, SPY: /\bspy\b|s&p ?500/i, QQQ: /\bqqq\b|nasdaq/i, GLD: /\bgld\b|\bgold prices?\b|\bspot gold\b/i };
+// Per ogni testo: gruppo generale (cripto o finanza) e mercati nominati.
+function mercati(comunita, testo) {
+  const c = comunita.toLowerCase(), cripto = Object.hasOwn(CRIPTO, c), casa = cripto ? CRIPTO[c] : FINANZA[c], r = new Set([cripto ? 'cripto' : 'finanza']); if (casa) r.add(casa);
+  for (const [k, x] of Object.entries(NOMI)) if (x.test(testo)) r.add(k); if (!cripto) for (const [k, x] of Object.entries(AZIONI)) if (x.test(testo)) r.add(k);
+  return [...r];
+}
+module.exports = { CRIPTO, FINANZA, NOMI, AZIONI, mercati, TUTTE: [...Object.keys(CRIPTO), ...Object.keys(FINANZA)] };

@@ -1,0 +1,19 @@
+'use strict';
+// I bot che tengono conto della gente. Ogni bot dell'ultima generazione corre in tre modi: com'è, con la fiducia, con la folla. Le regole sono uguali per tutti e fissate prima di vedere i risultati.
+// fiducia: compra solo se il tono della gente non è sotto il normale. folla: non compra quando se ne parla molto più del solito (oltre 2 deviazioni), perché la folla arriva spesso tardi.
+// Se il dato sulla gente manca, il bot si comporta come sempre. Le vendite non cambiano mai: servono a proteggere.
+const { crea, aspetta, var_, pct } = require('./bot');
+const REGOLE = { fiducia: { nome: 'con la fiducia', scheda: 'Compra solo se il tono dei social non è sotto il normale degli ultimi 30 giorni.', ferma: g => g.fiducia !== null && g.fiducia < 0 }, folla: { nome: 'contro la folla', scheda: 'Non compra quando sui social se ne parla molto più del solito.', ferma: g => g.folla !== null && g.folla > 2 } };
+const conGente = (bot, regola) => { const r = REGOLE[regola]; return { ...bot, id: bot.id + '+' + regola, nome: `${bot.nome} ${r.nome}`, base: bot.id, regola, decidi: (m, p = bot.par) => { const d = bot.decidi(m, p); return d && d.azione === 'compra' && m.gente && r.ferma(m.gente) ? aspetta(r.scheda) : d; } }; };
+
+// I tre bot nati per i social. "vivo" sono le regole esatte di quelli dal vivo; "lento" applica le lezioni delle generazioni 2 e 3: 24 ore invece di 1 o 3, tenere giorni, solo con Bitcoin in salita.
+const LENTO = { guida: 168, sottoPrezzo: .08, insegue: .1, arretra: .05, soloInUtile: true, oreMin: 24, oreMax: 168, pausaPerdita: 48, quota: .6, calmo: .01 };
+const SOCIALI = [
+  crea({ id: 'voce', nome: 'Voce', par: { stop: .03, oreMax: 12, soglia: 1.2, quota: .7 }, entra: (m, p) => { const s = m.gente?.vivo; return s?.pronto && s.zTono !== null && s.n3 >= 15 && s.zTono >= p.soglia && 'Tono dei social molto sopra il normale.'; }, esce: m => { const s = m.gente?.vivo; return s?.pronto && s.zTono !== null && s.zTono < 0 && 'Il tono è tornato sotto il normale.'; } }),
+  crea({ id: 'folla', nome: 'Folla', par: { stop: .03, oreMin: 2, soglia: 2, quota: .75 }, entra: (m, p) => { const s = m.gente?.vivo; return s?.pronto && s.z >= p.soglia && var_(m, 1) > .001 && 'Picco di post con prezzo in salita.'; }, esce: m => { const s = m.gente?.vivo; return s?.pronto && s.z < .5 && 'L’attenzione è tornata normale.'; } }),
+  crea({ id: 'controcorrente', nome: 'Controcorrente', par: { stop: .03, traguardo: .012, quota: .7 }, entra: m => { const s = m.gente?.vivo; return s?.pronto && s.zTono !== null && s.n3 >= 8 && var_(m, 4) <= -.01 && s.zTono >= 0 && 'Prezzo sceso ma social non peggiorati.'; }, esce: m => { const s = m.gente?.vivo; return s?.pronto && s.zTono !== null && s.zTono < -1 && 'Anche i social hanno perso fiducia.'; } }),
+  crea({ id: 'voce-lenta', nome: 'Voce lenta', par: { ...LENTO, soglia: 1 }, entra: (m, p) => m.gente?.fiducia >= p.soglia && 'Fiducia della gente sopra il normale nelle ultime 24 ore.', esce: m => m.gente && m.gente.fiducia !== null && m.gente.fiducia < -.5 && 'La fiducia è scesa sotto il normale.' }),
+  crea({ id: 'folla-lenta', nome: 'Folla lenta', par: { ...LENTO, soglia: 1.5 }, entra: (m, p) => m.gente?.folla >= p.soglia && var_(m, 24) > .02 && 'Se ne parla molto più del solito e il prezzo sale da un giorno.', esce: m => m.gente && m.gente.folla !== null && m.gente.folla < 0 && 'Se ne parla meno del normale.' }),
+  crea({ id: 'controcorrente-lenta', nome: 'Controcorrente lenta', par: { ...LENTO, guida: 720, calo: .05 }, entra: (m, p) => var_(m, 72) <= -p.calo && m.gente?.fiducia >= 0 && 'Prezzo sceso in 3 giorni ma la gente resta fiduciosa.', esce: m => m.gente && m.gente.fiducia !== null && m.gente.fiducia < -1 && 'Anche la gente ha perso fiducia.' }),
+];
+module.exports = { REGOLE, conGente, SOCIALI, pct };
