@@ -12,5 +12,6 @@ avvia('Voce della gente', async () => {
   const compra = { id: 'x', nome: 'X', par: {}, decidi: m => ({ azione: m.v || 'compra', euro: 1 }) }, f = conGente(compra, 'fiducia'), q = conGente(compra, 'folla'), az = (x, gente, v) => x.decidi({ gente, v }).azione;
   assert.equal(az(f, { fiducia: -.1, folla: 5 }), 'aspetta'); assert.equal(az(f, { fiducia: .1 }), 'compra'); assert.equal(az(f, { fiducia: null }), 'compra'); assert.equal(az(f, { fiducia: -3 }, 'vendi'), 'vendi'); assert.equal(az(q, { folla: 2.1 }), 'aspetta'); assert.equal(az(q, { folla: 1 }), 'compra'); assert.equal(az(f, null), 'compra'); assert.equal(SOCIALI.length, 6);
   const j = path.join(casa, 'x.jsonl'); fs.writeFileSync(j, '{"t":3700,"s":"bitcoin","x":"bitcoin crash"}\n{"t":3800,"s":"stocks","x":"hello"}\n'); const c = JSON.parse(execFileSync('node', [path.join(__dirname, '../allenamento/social/conta.js'), j])); assert.equal(c.letti, 2); assert.equal(c.ore[3600].BTC[0], 1); assert.ok(c.ore[3600].BTC[1] < 0); assert.deepEqual(c.ore[3600].finanza, [1, 0, 0, {}]); assert.ok(!JSON.stringify(c).includes('crash'));
+  { const { controTutti } = require('../allenamento/prova-gente'), caso = Array.from({ length: 99 }, (_, k) => [k % 10, (k * 7) % 10]); const p = controTutti([50, 4], caso); assert.equal(p[0], .01); assert.ok(p[1] > .5); }
   fs.rmSync(casa, { recursive: true });
 });
