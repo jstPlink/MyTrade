@@ -180,7 +180,7 @@ async function aggiorna(subito) {
   catch { $('avviso').hidden = false; $('avviso').textContent = 'L’app non risponde. Quando riparte, i bot riprendono da dove erano.'; return; }
   $('avviso').hidden = !s.errore;
   $('versione').hidden = false; $('versione').textContent = `v${s.versioni[0].v}`; $('versione').setAttribute('aria-label', `Versione ${s.versioni[0].v}: vedi gli aggiornamenti`);
-  metti('versioni-box', JSON.stringify(s.versioni), () => s.versioni.map((x, i) => h('details', i ? {} : { open: true }, h('summary', {}, `Versione ${x.v}, ${x.data.split('-').reverse().join('/')}${i ? '' : ' (in uso)'}`), h('ul', {}, x.novita.map(n => h('li', {}, n))))));
+  metti('versioni-box', JSON.stringify(s.versioni), () => s.versioni.map((x, i) => h('details', i ? {} : { open: true }, h('summary', {}, `Versione ${x.v}, ${x.data.split('-').reverse().join('/')}${i ? '' : ' (in uso)'}`), h('ul', {}, ...x.novita.map(n => h('li', {}, n))))));
   if (s.errore) $('avviso').textContent = `Non riesco a leggere i prezzi da Kraken (${s.errore}). I bot aspettano, riprovo da solo.`;
   if (s.prezzo) {
     $('prezzo').textContent = eu(s.prezzo.ultimo, 0);
