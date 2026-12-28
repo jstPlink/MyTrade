@@ -57,7 +57,8 @@ class Consulente {
       const d = validaTutte(r, mercati); if (!d) return this.fornitore.scartata('risposta fuori schema');
       const data = this.ora(); for (const v of chi) { v.risposta = d.buone.get(v.mercato) || { azione: 'aspetta', quota: 0, fiducia: 0, motivo: 'Nessuna mossa proposta su questo mercato.', segnali: [] }; v.data = data; }
       if (this.fornitore.riuscita) this.fornitore.riuscita(d.pensiero, d.scartate);
-    }, e => { if (e.message === 'tempo') this.fornitore.scartata('nessuna risposta in tempo'); }).finally(() => { clearTimeout(tm); this.attesa = null; });
+    }, e => { this.chiesta = Math.min(t, t - this.ogniMs + 15 * 60_000); // andata male: si riprova dopo 15 minuti, non dopo un giro intero
+      if (e.message === 'tempo') this.fornitore.scartata('nessuna risposta in tempo'); }).finally(() => { clearTimeout(tm); this.attesa = null; });
   }
 }
 module.exports = { Consulente, valida, validaTutte, SEGNALI, QUOTA_MAX };

@@ -5,7 +5,7 @@ let attende = null;
 const kpiG = (e, v, s, c = '') => h('div', { class: 'kpi' }, h('span', { class: 'kpi-e' }, e), h('strong', { class: 'kpi-v ' + c }, v), h('span', { class: 'kpi-s' }, s));
 function statoGemini(v) {
   const c = v.collegamento, ok = c.stato === 'collegato';
-  return [h('div', { class: 'gemini-riga' }, h('span', { class: 'stato ' + (ok ? 'attiva' : 'errore') }, ok ? 'Funziona' : c.stato), h('span', { class: 'tenue' }, c.ultimoOk ? `Ultima risposta riuscita: ${quando(c.ultimoOk)}.` : 'Non ha ancora risposto.'), h('span', { class: 'tenue' }, `Domande tue oggi: ${c.chatOggi} su ${c.chatGiorno}.`)),
+  return [h('div', { class: 'gemini-riga' }, h('span', { class: 'stato ' + (ok ? 'attiva' : 'errore') }, ok ? 'Funziona' : c.stato), h('span', { class: 'tenue' }, c.ultimoOk ? `Ultima risposta riuscita: ${quando(c.ultimoOk)}.` : 'Non ha ancora risposto.'), h('span', { class: 'tenue' }, `Domande tue oggi: ${c.chatOggi} su ${c.chatGiorno}.`), c.risposto ? h('span', { class: 'tenue' }, `Ha risposto: ${c.risposto}.`) : null),
     c.nota ? h('p', { class: ok ? 'tenue' : 'giu' }, c.nota) : null].filter(Boolean);
 }
 function messaggi(v) {
