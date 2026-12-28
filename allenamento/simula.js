@@ -44,6 +44,15 @@ function prova(bot, par, D, id, da, a, seme = 0) {
 // Premia la crescita media stabile. Formula fissata il 28/12/2026, prima di vedere qualunque risultato, uguale per tutti:
 //   il minore tra mediana dei mesi e media senza il mese migliore, meno metà della variabilità, meno un decimo del calo massimo,
 //   più o meno un punto per i mesi in guadagno contro quelli in perdita, più o meno mezzo punto per i mercati in guadagno contro quelli in perdita.
+// Fortuna alla pari: quanto rende in più ogni giro rispetto a comprare in un'ora qualunque dello stesso mese e mercato, tenendo per lo stesso tempo.
+// Senza costi da entrambe le parti: misura solo se il momento scelto era buono. I giri nati lo stesso giorno contano come un'osservazione sola, perché le cripto si muovono insieme.
+function allaPari(giri, D) {
+  // Chi compra a pezzi non ha un momento solo da giudicare: per lui la misura manca.
+  const memo = new Map(), x = giri.map(g => { const s = D.mercati[g.mercato], d = new Date(g.da), da = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), a = Math.min(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1), D.fine), n = Math.max(1, Math.round((g.a - g.da) / H)), k = g.mercato + da + '-' + n; let m = memo.get(k);
+    if (m === undefined) { let somma = 0, q = 0; for (let t = da; t + n * H <= a; t += H) { const i = s.posto.get(t), j = s.posto.get(t + (n - 1) * H); if (i === undefined || j === undefined) continue; somma += s.c[j] / s.o[i] - 1; q++; } memo.set(k, m = q ? somma / q : null); }
+    return m === null ? null : { giorno: Math.floor(g.da / G), v: (g.esce / g.entra - 1 + 2 * (META[g.mercato] + imp.scivolamentoPct / 100) - m) * 100 }; }).filter(Boolean);
+  if (x.length < 2) return { vantaggio: null, errore: null }; const v = media(x.map(y => y.v)), g = {}; for (const y of x) g[y.giorno] = (g[y.giorno] || 0) + y.v - v; return { vantaggio: v, errore: Math.sqrt(Object.values(g).reduce((s, y) => s + y * y, 0)) / x.length };
+}
 const mediana = v => { const s = v.slice().sort((a, b) => a - b), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 function punteggio(mensili, caloMax, mercati) {
   const n = mensili.length, senza = n > 1 ? (mensili.reduce((s, x) => s + x, 0) - Math.max(...mensili)) / (n - 1) : mensili[0], saldo = v => v.length ? (v.filter(x => x > .001).length - v.filter(x => x < -.001).length) / v.length : 0;
@@ -63,8 +72,8 @@ function anno(bot, par, D, { seme = 0, dettagli = true, segui = null } = {}) {
   const riassunto = (m, c, quali) => ({ mesi: m, media: media(m), mediana: mediana(m), senzaMigliore: (m.reduce((s, x) => s + x, 0) - Math.max(...m)) / (m.length - 1), variabilita: sd(m), positivi: m.filter(x => x > .001).length, negativi: m.filter(x => x < -.001).length, caloMax: caloDi(c), totale: (c[c.length - 1] - 1) * 100, mercatiPositivi: quali.filter(x => x > .001).length, mercati: quali.length, punteggio: punteggio(m, caloDi(c), quali) });
   const mm = Object.fromEntries(Object.entries(perM).map(([k, m]) => [k, { pct: (m.v - 1) * 100, fermo: (m.f - 1) * 100, op: m.op }]));
   const r = { ...riassunto(mens, curva, Object.values(mm).map(m => m.pct)), operazioni: op, giri: giri.length, vinti: giri.filter(g => g.pct > 0).length, medioGiro: giri.length ? media(giri.map(g => g.pct)) : 0, commissioniPct: comm / (prove * BUDGET) * 100, investito: ore ? inv / ore * 100 : 0, chiuse, prove, ferma: giri.length < prove / 4 }; // meno di un giro ogni 4 prove: troppo poco per giudicare
-  if (dettagli) { r.perMercato = mm; r.fermo = riassunto(fermi, curvaF, Object.values(mm).map(m => m.fermo)); r.elencoGiri = giri; }
+  if (dettagli) { Object.assign(r, bot.aPezzi ? { vantaggio: null, errore: null } : allaPari(giri, D)); r.perMercato = mm; r.fermo = riassunto(fermi, curvaF, Object.values(mm).map(m => m.fermo)); r.elencoGiri = giri; }
   return r;
 }
 const raggruppa = (giri, chiave) => { const m = {}; for (const g of giri) { const x = m[g[chiave]] ||= { n: 0, vinti: 0, somma: 0, alto: 0, basso: 0, ore: 0 }; x.n++; x.vinti += g.pct > 0; x.somma += g.pct; x.alto += g.alto; x.basso += g.basso; x.ore += (g.a - g.da) / H; } for (const x of Object.values(m)) { x.medio = x.somma / x.n; x.alto /= x.n; x.basso /= x.n; x.ore /= x.n; delete x.somma; } return m; };
-module.exports = { prova, anno, punteggio, raggruppa, mesi, conti, regime, META, BUDGET, PERDITA_MAX, mediana };
+module.exports = { allaPari, prova, anno, punteggio, raggruppa, mesi, conti, regime, META, BUDGET, PERDITA_MAX, mediana };
