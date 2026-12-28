@@ -174,7 +174,8 @@ section { margin: 28px 0; } .colonne { display: grid; grid-template-columns: min
 .nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .titoletto { font-size: 18px; margin: 18px 0 8px; } .pensa { background: var(--carta); margin-bottom: 8px; }
 #analista-box { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 14px; align-items: start; } #analista-box > p { grid-column: 1 / -1; } #analista-box .messaggio-bello { margin: 0; }
 #articoli-box { max-width: none; }
-@media (max-width: 760px) { header .dentro { gap: 12px; } .tabbar { gap: 0; padding: 6px 4px; } .tabbar button { font-size: 14px; padding: 12px 2px; } .btc strong { white-space: nowrap; } .btc span { font-size: 13px; } }
+@media (max-width: 760px) { header .dentro { gap: 12px; } .tabbar { gap: 0; padding: 6px 2px; } .tabbar button { font-size: 13px; padding: 12px 1px; flex: 1 1 auto; } .btc strong { white-space: nowrap; } .btc span { font-size: 13px; } }
 [hidden] { display: none !important; }
 @media (min-width: 1200px) { #scheda-bot:has(#corso[hidden]) .colonne { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } #scheda-bot:has(#corso[hidden]) .lato { order: -1; } }
 .intro { max-width: 110ch; } .tab-fonti td { overflow-wrap: anywhere; }
+progress { width: 100%; max-width: 520px; height: 10px; accent-color: var(--blu); }

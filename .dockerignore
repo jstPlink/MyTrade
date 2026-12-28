@@ -4,6 +4,7 @@ segreti
 backup
 test
 strumenti
+allenamento
 .env*
 *.env*
 *.copia

@@ -119,6 +119,12 @@
       <p class="intro">Ogni 2 ore l’app scrive un messaggio sull’umore del mercato, con regole fisse su prezzo, indice paura/avidità, notizie e social. Quando finiscono le prove lanciate insieme, scrive la classifica e le somme. Questi messaggi non li scrive un modello che ragiona, e l’analista non lancia né ferma nessun bot: sono spunti da valutare, non consigli.</p>
       <div id="analista-box"><p class="tenue">Carico…</p></div></section>
   </div>
+
+  <div id="scheda-simulazione" class="scheda" role="tabpanel" aria-labelledby="tab-simulazione" hidden>
+    <section><h2>Dati per l’allenamento</h2>
+      <p class="intro">Prezzi ora per ora e notizie degli anni passati. I bot si allenano un anno alla volta, senza mai vedere gli anni successivi. Dal 2024 in poi i dati restano chiusi.</p>
+      <div id="archivio-box"><p class="tenue">Carico…</p></div></section>
+  </div>
 </main>
 <nav class="tabbar" role="tablist" aria-label="Sezioni dell’app">
   <button role="tab" id="tab-bot" aria-controls="scheda-bot" aria-selected="true">Gara <span id="badge-bot" class="badge" hidden></span></button>
@@ -126,6 +132,7 @@
   <button role="tab" id="tab-gemini" aria-controls="scheda-gemini" aria-selected="false" tabindex="-1">Gemini</button>
   <button role="tab" id="tab-social" aria-controls="scheda-social" aria-selected="false" tabindex="-1">Social</button>
   <button role="tab" id="tab-pareri" aria-controls="scheda-pareri" aria-selected="false" tabindex="-1">Analista</button>
+  <button role="tab" id="tab-simulazione" aria-controls="scheda-simulazione" aria-selected="false" tabindex="-1">Simulazione</button>
 </nav>
 <script src="/app.js?v={{versione}}"></script>
 <script src="/grafici.js?v={{versione}}"></script>
@@ -133,5 +140,6 @@
 <script src="/gemini-ui.js?v={{versione}}"></script>
 <script src="/sentimento.js?v={{versione}}"></script>
 <script src="/social-ui.js?v={{versione}}"></script>
+<script src="/simulazione-ui.js?v={{versione}}"></script>
 </body>
 </html>

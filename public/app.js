@@ -270,7 +270,7 @@ $('chiudi-tutte').addEventListener('click', async () => {
 });
 
 // ---------- schede in basso ----------
-const SCHEDE = ['bot', 'mercati', 'gemini', 'social', 'pareri'];
+const SCHEDE = ['bot', 'mercati', 'gemini', 'social', 'pareri', 'simulazione'];
 function mostra(nome, spostaFuoco) {
   if (!SCHEDE.includes(nome)) nome = 'bot';
   for (const n of SCHEDE) {
