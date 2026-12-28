@@ -137,7 +137,7 @@ class Notizie {
 
   async vista() {
     const ora = Date.now(); let orarie = [];
-    try { orarie = (await this.mercato.grafico('XBTEUR', 60)).map(c => ({ t: c.t, apre: c.apre, max: c.max, min: c.min, chiude: c.chiude })); } catch (e) { this.errori.prezzi = e.message; }
+    try { orarie = (await this.mercato.grafico(60)).map(c => ({ t: c.t, apre: c.apre, max: c.max, min: c.min, chiude: c.chiude })); } catch (e) { this.errori.prezzi = e.message; }
     const arts = this.articoli.filter(a => a.t > ora - 7 * g24).map(a => ({ ...a, reazione: reazione(a, orarie, ora) }));
     const sett = settimana(arts, orarie, ora);
     const sommario = { articoli: arts.length, tonoMedio: arts.length ? arts.reduce((s, a) => s + a.tono, 0) / arts.length : null, spinte: { acquisto: 0, vendita: 0, incertezza: 0, neutra: 0 } };

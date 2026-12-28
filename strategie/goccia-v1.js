@@ -2,7 +2,7 @@
 // Idea: non indovinare il momento: comprare poco e spesso, qualunque cosa succeda.
 // Segnale: l’orologio: un dodicesimo del budget ogni 3 ore.
 // Uscita: nessuna, tiene fino alla fine.
-// Rischio: segue Bitcoin anche quando scende.
+// Rischio: segue il mercato anche quando scende.
 const { aspetta, compra } = require(process.env.BOT_BASE + '/indicatori');
 module.exports = {
   nome: 'Goccia', versione: 1, capitaleLibero: true, fonti: 'prezzo',

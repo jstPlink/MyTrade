@@ -2,10 +2,10 @@
 // Grafico a candele dal vivo, con zoom animato quando cambi periodo.
 // Usa le funzioni di app.js ($, h, fmt, eu, segno, quando, tono).
 const PERIODI = [
-  ['6 ore', 5, 72], ['1 giorno', 15, 96], ['2 giorni (come una prova)', 15, 192],
+  ['6 ore', 5, 72], ['1 giorno', 15, 96], ['2 giorni', 15, 192],
   ['1 settimana', 60, 168], ['1 mese', 240, 180], ['1 anno', 1440, 365],
 ];
-const gr = { coppia: 'XBTEUR', periodo: 2, dati: null, mercati: {}, prove: [], vecchio: null, raf: 0, animando: false, ultimo: null };
+const gr = { mercato: 'BTC', periodo: 2, dati: null, mercati: {}, operazioni: [], vecchio: null, raf: 0, animando: false, ultimo: null };
 const ridotto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lerp = (a, b, e) => a + (b - a) * e;
 
@@ -45,7 +45,7 @@ function candeleStrato(v, dom, geo, opacita) {
 function costruisciSvg(strati, dom, geo, ultimo, dec, interattivo) {
   const { L, A, sx, dx, su, giu } = geo, W = L - sx - dx;
   const x = t => sx + (t - dom.t0) / (dom.t1 - dom.t0) * W, y = p => su + (dom.y1 - p) / (dom.y1 - dom.y0) * (A - su - giu);
-  const svg = h('svg', { viewBox: `0 0 ${L} ${A}`, role: 'img', 'aria-label': `Grafico ${gr.mercati[gr.coppia] || ''}: ultimo prezzo ${eu(ultimo[4], dec)}` });
+  const svg = h('svg', { viewBox: `0 0 ${L} ${A}`, role: 'img', 'aria-label': `Grafico ${gr.mercati[gr.mercato] || ''}: ultimo prezzo ${eu(ultimo[4], dec)}` });
   const id = 'clip' + Math.random().toString(36).slice(2, 7);
   svg.append(h('defs', {}, h('clipPath', { id }, h('rect', { x: sx, y: su, width: W, height: A - su - giu }))));
   const passo = nitido(dom.y0, dom.y1);
@@ -63,12 +63,12 @@ function costruisciSvg(strati, dom, geo, ultimo, dec, interattivo) {
   svg.append(h('line', { x1: sx, x2: L - dx, y1: yu, y2: yu, stroke: 'var(--blu)', 'stroke-dasharray': '4 4' }), h('rect', { x: L - dx + 2, y: yu - 10, width: dx - 4, height: 20, fill: 'var(--blu)' }),
     h('text', { x: L - dx / 2, y: yu + 4, 'text-anchor': 'middle', style: 'fill:#fff;font-weight:600' }, fmt(ultimo[4], dec)));
   let nOp = 0;
-  if (gr.coppia === 'XBTEUR') for (const p of gr.prove) for (const o of p.operazioni) {
+  for (const o of gr.operazioni) {
     if (o.t < dom.t0 || o.t > dom.t1) continue;
     nOp++;
     const cx = x(o.t), cy = y(o.prezzo), comp = o.tipo === 'compra', s = 7;
     area.append(h('path', { d: comp ? `M${cx} ${cy - s}L${cx + s} ${cy + s}L${cx - s} ${cy + s}Z` : `M${cx} ${cy + s}L${cx + s} ${cy - s}L${cx - s} ${cy - s}Z`, fill: comp ? 'var(--blu)' : 'var(--testo)', stroke: 'var(--pista)', 'stroke-width': 1.5 },
-      h('title', {}, `${p.nome}: ${comp ? 'compra' : 'vende'} a ${eu(o.prezzo, 0)}, ${ora2(o.t)}`)));
+      h('title', {}, `${o.nome}: ${comp ? 'compra' : 'vende'} a ${eu(o.prezzo, dec)}, ${ora2(o.t)}`)));
   }
   svg.nOp = nOp;
   return svg;
@@ -78,7 +78,7 @@ function disegna(animazione) {
   const box = $('mercato-box'), nuovo = vista(gr.dati, gr.periodo);
   if (nuovo.c.length < 2) return box.replaceChildren(h('p', { class: 'tenue' }, 'Pochi dati per questo mercato.'));
   const geo = GEO(), { c, minuti, dom } = nuovo, ultimo = c[c.length - 1];
-  const dec = dom.y1 > 1000 ? 0 : dom.y1 > 10 ? 1 : 3;
+  const dec = dom.y1 > 1000 ? 0 : dom.y1 > 10 ? 2 : dom.y1 > 1 ? 3 : 4;
   let svg = costruisciSvg([[nuovo, 1]], dom, geo, ultimo, dec, true);
   const tip = h('div', { class: 'tip', hidden: true });
   const mirino = h('line', { y1: geo.su, y2: geo.A - geo.giu, stroke: 'var(--tenue)', visibility: 'hidden' });
@@ -133,16 +133,13 @@ function disegna(animazione) {
 function pulsanti() {
   const box = $('mercato-box');
   if (box.querySelector('.scelte')) { // già creati: aggiorno solo quale è premuto
-    box.querySelectorAll('.scelte button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(b.dataset.g === 'm' ? gr.coppia : gr.periodo))));
+    box.querySelectorAll('.scelte button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(gr.periodo))));
     return;
   }
   const gruppo = (g, testo, voci, cambia) => h('div', { class: 'scelte', role: 'group', 'aria-label': testo },
     ...voci.map(([nome, v]) => h('button', { class: 'scelta', 'data-g': g, 'data-v': String(v), 'aria-pressed': 'false', onclick: () => cambia(v) }, nome)));
   box.prepend(
-    gruppo('m', 'Mercato', Object.entries(gr.mercati).map(([k, n]) => [n, k]), v => {
-      if (v === gr.coppia) return;
-      gr.coppia = v; gr.dati = null; gr.vecchio = null; box.querySelector('.grafico')?.remove(); pulsanti(); carica(true);
-    }),
+    h('label', { class: 'campo-mercato' }, 'Mercato ', h('select', { id: 'grafico-mercato', onchange: e => cambiaMercato(e.target.value) }, ...Object.entries(gr.mercati).map(([k, n]) => h('option', { value: k, selected: k === gr.mercato }, n)))),
     gruppo('p', 'Periodo', PERIODI.map((p, i) => [p[0], i]), v => {
       if (v === gr.periodo) return;
       gr.vecchio = gr.dati && gr.ultimo ? { ...vista(gr.dati, gr.periodo), dom: gr.ultimo.dom, minuti: gr.ultimo.minuti } : null; // com'era disegnato adesso
@@ -152,20 +149,25 @@ function pulsanti() {
   pulsanti();
 }
 
+function cambiaMercato(v) {
+  if (v === gr.mercato) return;
+  gr.mercato = v; gr.dati = null; gr.vecchio = null; gr.operazioni = []; $('mercato-box').querySelector('.grafico')?.remove(); if ($('grafico-mercato')) $('grafico-mercato').value = v; carica(true);
+}
 async function carica(forza) {
+  if ($('scheda-mercati').hidden || (!forza && document.hidden)) return;
   if (!forza && (gr.animando || document.querySelector('.grafico.mercato svg:hover'))) return;
-  const periodo = gr.periodo, minuti = PERIODI[periodo][1], coppia = gr.coppia;
+  const periodo = gr.periodo, minuti = PERIODI[periodo][1], mercato = gr.mercato;
   try {
-    const [g, s] = await Promise.all([fetch(`/api/grafico?coppia=${coppia}&minuti=${minuti}`).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.errore); return j; }), fetch('/api/stato').then(r => r.json())]);
-    if (coppia !== gr.coppia || periodo !== gr.periodo) return; // nel frattempo hai cambiato scelta
+    const g = await fetch(`/api/grafico?mercato=${mercato}&minuti=${minuti}`).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.errore); return j; });
+    if (mercato !== gr.mercato || periodo !== gr.periodo) return; // nel frattempo hai cambiato scelta
     const primo = !Object.keys(gr.mercati).length;
-    gr.mercati = g.mercati; gr.dati = g.candele; gr.prove = s.prove;
+    gr.mercati = g.mercati; gr.dati = g.candele; gr.operazioni = g.operazioni;
     if (primo) pulsanti();
     const vec = gr.vecchio; gr.vecchio = null;
     $('mercato-box').querySelector('.mercato-errore')?.remove();
     disegna(vec);
   } catch (e) {
-    if (!Object.keys(gr.mercati).length) { gr.mercati = { XBTEUR: 'Bitcoin' }; pulsanti(); }
+    if (!Object.keys(gr.mercati).length) { gr.mercati = { BTC: 'Bitcoin' }; pulsanti(); }
     gr.vecchio = null;
     $('mercato-box').querySelector('.mercato-errore')?.remove();
     $('mercato-box').append(h('p', { class: 'tenue grafico mercato-errore', role: 'alert' }, 'Non riesco a caricare il grafico: ' + e.message));
@@ -173,3 +175,4 @@ async function carica(forza) {
 }
 carica(true); setInterval(() => carica(), 10000);
 let attesaG; addEventListener('resize', () => { clearTimeout(attesaG); attesaG = setTimeout(() => gr.dati && !gr.animando && disegna(), 200); });
+addEventListener('scheda', () => { if (!gr.dati) carica(true); });

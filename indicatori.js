@@ -9,6 +9,7 @@ function rsi(v, n = 14) { // metodo di Wilder
   for (let i = n + 1; i < v.length; i++) { const d = v[i] - v[i - 1]; su = (su * (n - 1) + Math.max(d, 0)) / n; giu = (giu * (n - 1) + Math.max(-d, 0)) / n; }
   return su + giu === 0 ? 50 : 100 * su / (su + giu);
 }
+const euro = x => x.toLocaleString('it-IT', { maximumFractionDigits: x >= 1000 ? 0 : x >= 10 ? 2 : 4 }) + ' €'; // prezzi grandi e piccoli
 const pct = x => (x * 100).toFixed(1).replace('.', ',') + '%';
 // Aggiunte per le strategie v2 e successive (quelle sopra non vanno cambiate: le usano le prove vecchie).
 const media = v => v.reduce((s, x) => s + x, 0) / v.length;
@@ -21,4 +22,4 @@ const orarie = c => { const o = []; for (const k of c) { const t = Math.floor(k.
 const aspetta = motivo => ({ azione: 'aspetta', motivo });
 const compra = (euro, motivo, dopo) => ({ azione: 'compra', euro, motivo, dopo });
 const vendi = (m, motivo, dopo) => ({ azione: 'vendi', btc: m.btc, motivo, dopo });
-module.exports = { chiusure, ema, rsi, pct, media, sma, dev, mediana, var_, netto, orarie, aspetta, compra, vendi };
+module.exports = { chiusure, ema, rsi, pct, euro, media, sma, dev, mediana, var_, netto, orarie, aspetta, compra, vendi };

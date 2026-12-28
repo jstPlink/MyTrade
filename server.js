@@ -2,9 +2,11 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const { spawn } = require('child_process');
 const { Motore } = require('./motore');
-const { Mercato } = require('./mercato');
+const { Mercati } = require('./mercati');
+const { Chat } = require('./chat');
 const { Sentimento } = require('./sentimento');
 const { Analista } = require('./analista');
 const { Notizie } = require('./notizie');
@@ -27,13 +29,13 @@ const password = process.env.BOT_PASSWORD || '';
 const soloLocale = ['127.0.0.1', 'localhost', '::1'].includes(hostAscolto);
 if (!soloLocale && !password) { console.error('BOT_HOST apre il server alla rete: imposta anche BOT_PASSWORD (altrimenti chiunque in casa potrebbe comandare i bot).'); process.exit(1); }
 const indirizzo = process.env.BOT_INDIRIZZO || `http://localhost:${porta}`;
-const mercato = new Mercato();
+const mercati = new Mercati(), mercato = mercati.mappa.BTC; // Bitcoin serve anche a social, notizie e analista
 const dati = process.env.BOT_DATI || path.join(base, 'dati');
 const accesso = password ? new Accesso({ password, dati }) : null; // sul PC, senza password, non serve
 const chiavi = new Chiavi();
 const social = new Social({ dati, mercato, fonti: elencoFonti({ chiavi }) });
 const conf = impostazioni.gemini || {};
-const gemini = new Gemini({ chiavi, dati, testi: () => social.testi(), alGiorno: Math.min(96, Math.max(1, +conf.domandeAlGiorno || 48)) });
+const gemini = new Gemini({ chiavi, dati, testi: () => social.testi(), alGiorno: Math.min(96, Math.max(1, +conf.domandeAlGiorno || 48)), chatAlGiorno: Math.min(50, Math.max(1, +conf.chatAlGiorno || 20)) });
 const consulente = new Consulente({ fornitore: gemini, ogniMs: (+conf.ogniMinuti || 30) * 60_000 });
 // Stato dei collegamenti con chiave, senza mai mostrare le chiavi.
 const collegamenti = () => {
@@ -44,16 +46,25 @@ const collegamenti = () => {
 const ultimaProva = {};
 // Segnali per le strategie: calcolati una volta e uguali per tutte. L'indice vale solo se è recente.
 const contesto = () => { const f = sentimento.fng[sentimento.fng.length - 1]; return { ...social.perStrategie(), indice: f && Date.now() - f.giorno < 50 * 3600_000 ? f.valore : null }; };
-const motore = new Motore({ base, dati, impostazioni, mercato, contesto, consulente });
+const motore = new Motore({ base, dati, impostazioni, mercati: mercati.mappa, contesto, consulente });
 const diario = new Diario(process.env.BOT_DIARIO || path.join(base, 'diario'));
 const sentimento = new Sentimento({ dati, mercato, diario });
 const notizie = new Notizie({ dati, mercato, diario });
 const analista = new Analista({ dati, sentimento, mercato, motore, diario, social });
+const chat = new Chat({ gemini, consulente, motore, mercati, diario });
 
-const FILE = { '/risorse': ['risorse.html', 'text/html'], '/sentimento.js': ['sentimento-ui.js', 'text/javascript'], '/social-ui.js': ['social-ui.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/stile.css': ['stile.css', 'text/css'], '/grafici.js': ['grafici.js', 'text/javascript'] };
-const MERCATI = { XBTEUR: 'Bitcoin', ETHEUR: 'Ethereum', SOLEUR: 'Solana', XRPEUR: 'XRP', ADAEUR: 'Cardano' };
+const FILE = { '/mercati-ui.js': ['mercati-ui.js', 'text/javascript'], '/gemini-ui.js': ['gemini-ui.js', 'text/javascript'], '/risorse': ['risorse.html', 'text/html'], '/sentimento.js': ['sentimento-ui.js', 'text/javascript'], '/social-ui.js': ['social-ui.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/stile.css': ['stile.css', 'text/css'], '/grafici.js': ['grafici.js', 'text/javascript'] };
 const MINUTI = [5, 15, 60, 240, 1440];
-const invia = (res, stato, dati) => { res.writeHead(stato, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(dati)); };
+const testate = tipo => ({ 'content-type': tipo + '; charset=utf-8', 'cache-control': 'no-store' });
+const corto = (k, v) => typeof v === 'number' && !Number.isInteger(v) && v > -1e6 && v < 1e6 ? +v.toPrecision(8) : v;
+function manda(res, stato, tipo, testo) { // compresso: con centinaia di prove la pagina resta leggera anche sul telefono
+  if (testo.length > 2000 && /\bgzip\b/.test(res.req.headers['accept-encoding'] || '')) { res.writeHead(stato, { ...testate(tipo), 'content-encoding': 'gzip', vary: 'accept-encoding' }); return res.end(zlib.gzipSync(testo, { level: 4 })); }
+  res.writeHead(stato, testate(tipo)); res.end(testo);
+}
+const invia = (res, stato, dati) => manda(res, stato, 'application/json', JSON.stringify(dati, corto));
+// La pagina porta scritta la sua versione, anche negli indirizzi dei file: dopo un aggiornamento nulla resta vecchio.
+const pubblico = f => fs.readFileSync(path.join(base, 'public', f), 'utf8').replaceAll('{{versione}}', versioni[0].v);
+const nomiMercati = Object.fromEntries(mercati.tutti.map(m => [m.id, m.nome]));
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -72,7 +83,7 @@ const server = http.createServer(async (req, res) => {
         return invia(res, 401, { errore: 'Password sbagliata.' });
       }
       if (!accesso.valido(req) && !(req.method === 'GET' && url === '/stile.css')) {
-        if (req.method === 'GET' && (url === '/' || url === '/risorse')) { res.writeHead(401, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(fs.readFileSync(path.join(base, 'public', 'entra.html'))); }
+        if (req.method === 'GET' && (url === '/' || url === '/risorse')) { return manda(res, 401, 'text/html', pubblico('entra.html')); }
         return invia(res, 401, { errore: 'Serve la password' });
       }
       if (url === '/api/sessione') return invia(res, 200, { ok: true });
@@ -83,16 +94,21 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && FILE[url]) {
       const [f, tipo] = FILE[url];
-      res.writeHead(200, { 'content-type': tipo + '; charset=utf-8', 'cache-control': 'no-store' });
-      return res.end(fs.readFileSync(path.join(base, 'public', f)));
+      return manda(res, 200, tipo, pubblico(f));
     }
     if (req.method === 'GET' && url === '/api/stato') {
+      const gara = motore.gara(), dentro = new Set(gara.map(p => p.id)), c = mercato.candele, gare = new Map(); // solo righe brevi: grafico e operazioni si chiedono una prova alla volta
+      for (const p of motore.prove) if (!dentro.has(p.id) && (p.gruppo || p.conGruppo)) { const k = p.gruppo || p.conGruppo, g = gare.get(k) || { gruppo: k, prove: 0, fine: 0 }; g.prove++; g.fine = Math.max(g.fine, p.chiusura || p.fine); gare.set(k, g); }
       return invia(res, 200, {
-        app: 'BotTrading', versioni, ora: Date.now(), impostazioni, prezzo: mercato.prezzo, errore: mercato.errore,
-        candele: mercato.candele.slice(-96).map(c => [c.t, c.chiude]),
-        strategie: motore.strategie(), prove: motore.vista(),
+        app: 'BotTrading', versioni, ora: Date.now(), impostazioni, prezzo: mercato.prezzo, errore: mercato.errore, var24: mercato.prezzo && c.length >= 96 ? (mercato.prezzo.ultimo / c[c.length - 96].chiude - 1) * 100 : null,
+        mercati: mercati.tutti.map(m => ({ id: m.id, nome: m.nome, tipo: m.tipo, pronto: !!(m.prezzo && !m.prezzo.largo && Date.now() - m.prezzo.t < 60_000) })),
+        strategie: motore.strategie(), gara, finite: motore.brevi(p => !dentro.has(p.id) && !p.gruppo && !p.conGruppo).reverse().slice(0, 100), gare: [...gare.values()].sort((a, b) => b.gruppo - a.gruppo),
       });
     }
+    if (req.method === 'GET' && url === '/api/prova') { const p = motore.dettaglio(new URL(req.url, indirizzo).searchParams.get('id')); return p ? invia(res, 200, p) : invia(res, 404, { errore: 'Prova non trovata' }); }
+    if (req.method === 'GET' && url === '/api/gara') { const g = +new URL(req.url, indirizzo).searchParams.get('gruppo'); return invia(res, 200, { gara: g ? motore.brevi(p => p.gruppo === g || p.conGruppo === g) : [] }); }
+    if (req.method === 'GET' && url === '/api/mercati') { const g = motore.gara(); return invia(res, 200, { mercati: mercati.vista(g.length ? Math.min(...g.map(p => p.inizio)) : null), cambio: mercati.cambio }); }
+    if (req.method === 'GET' && url === '/api/gemini') return invia(res, 200, chat.vista());
     if (req.method === 'GET' && url === '/api/social') return invia(res, 200, social.vista());
     if (req.method === 'GET' && url === '/api/collegamenti') return invia(res, 200, collegamenti());
     if (req.method === 'GET' && url === '/api/note') return invia(res, 200, { note: diario.letti('note.jsonl').slice(-50).reverse() });
@@ -100,20 +116,24 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url === '/api/analista') return invia(res, 200, analista.vista());
     if (req.method === 'GET' && url === '/api/sentimento') return invia(res, 200, sentimento.vista());
     if (req.method === 'GET' && url === '/api/grafico') {
-      const q = new URL(req.url, indirizzo).searchParams, coppia = q.get('coppia') || 'XBTEUR', minuti = +(q.get('minuti') || 15);
-      if (!MERCATI[coppia] || !MINUTI.includes(minuti)) return invia(res, 400, { errore: 'Mercato o intervallo non valido' });
-      try { return invia(res, 200, { coppia, minuti, mercati: MERCATI, candele: (await mercato.grafico(coppia, minuti)).map(c => [c.t, c.apre, c.max, c.min, c.chiude, c.volume]) }); }
+      const q = new URL(req.url, indirizzo).searchParams, id = q.get('mercato') || 'BTC', minuti = +(q.get('minuti') || 15);
+      if (!Object.hasOwn(nomiMercati, id) || !MINUTI.includes(minuti)) return invia(res, 400, { errore: 'Mercato o intervallo non valido' });
+      try { const candele = (await mercati.mappa[id].grafico(minuti)).map(c => [c.t, c.apre, c.max, c.min, c.chiude, c.volume]), g = new Set(motore.gara().filter(p => p.mercato === id).map(p => p.id));
+        return invia(res, 200, { mercato: id, minuti, mercati: nomiMercati, candele, operazioni: motore.prove.filter(p => g.has(p.id)).flatMap(p => p.operazioni.map(o => ({ nome: p.nome, t: o.t, tipo: o.tipo, prezzo: o.prezzo }))) }); }
       catch (e) { return invia(res, 502, { errore: 'Kraken non risponde: ' + e.message }); }
     }
-    if (req.method === 'POST' && ['/api/lancia', '/api/lancia-tutte', '/api/ferma', '/api/prolunga', '/api/nota', '/api/prova-collegamento'].includes(url)) {
+    if (req.method === 'POST' && ['/api/lancia', '/api/lancia-tutte', '/api/ferma', '/api/prolunga', '/api/nota', '/api/prova-collegamento', '/api/scadenza', '/api/chiudi-tutte', '/api/chiedi'].includes(url)) {
       if (!(req.headers['content-type'] || '').startsWith('application/json')) return invia(res, 415, { errore: 'Formato non valido' });
       let corpo = '';
       for await (const c of req) { corpo += c; if (corpo.length > 1e4) return invia(res, 413, { errore: 'Richiesta troppo grande' }); }
       const d = JSON.parse(corpo);
       try {
         if (url === '/api/lancia' && motore.strategie().some(x => x.file === d.strategia && x.superata)) return invia(res, 400, { errore: 'Di questa strategia c’è una versione più nuova: lancia quella.' });
-        if (url === '/api/lancia') return invia(res, 200, { id: motore.lancia(String(d.strategia), d.ore, { budget: d.budget, perditaMaxPct: d.perdita }).id });
-        if (url === '/api/lancia-tutte') return invia(res, 200, motore.lanciaTutte(d.ore ?? 48, { budget: d.budget ?? 500, perditaMaxPct: d.perdita ?? 10 }));
+        if (url === '/api/lancia') return invia(res, 200, { id: motore.lancia(String(d.strategia), d.ore, { budget: d.budget, perditaMaxPct: d.perdita, mercato: d.mercato ?? 'BTC' }).id });
+        if (url === '/api/lancia-tutte') return invia(res, 200, motore.lanciaTutte(d.ore ?? 48, { budget: d.budget ?? 500, perditaMaxPct: d.perdita ?? 10, mercati: d.mercati ?? mercati.tutti.map(m => m.id) }));
+        if (url === '/api/scadenza') return invia(res, 200, motore.cambiaScadenza(d.fine));
+        if (url === '/api/chiudi-tutte') return d.conferma === true ? invia(res, 200, motore.chiudiTutte()) : invia(res, 400, { errore: 'Manca la conferma.' });
+        if (url === '/api/chiedi') return invia(res, 200, await chat.chiedi(d.domanda));
         if (url === '/api/prova-collegamento') {
           if (!['etoro', 'gemini'].includes(d.servizio)) return invia(res, 400, { errore: 'Servizio non valido.' });
           if (Date.now() - (ultimaProva[d.servizio] || 0) < 10_000) return invia(res, 429, { errore: 'Aspetta 10 secondi prima di riprovare.' });
@@ -169,7 +189,7 @@ server.listen(porta, hostAscolto, async () => {
     setTimeout(umore, 60_000);
   };
   if (!process.env.BOT_NOUMORE) umore();
-  const giro = async () => { await mercato.aggiorna(); await motore.giro(); setTimeout(giro, +(process.env.BOT_GIRO_MS || 10_000)); };
+  const giro = async () => { try { await mercati.aggiorna(); await motore.giro(); } catch (e) { console.error('Giro: ' + e.message); } setTimeout(giro, +(process.env.BOT_GIRO_MS || 10_000)); };
   giro();
 });
 

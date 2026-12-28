@@ -43,7 +43,7 @@ async function social() {
 social(); setInterval(social, 60000);
 
 // ---------- collegamenti con chiave (eToro, Gemini) e decisioni dell'agente ----------
-const SERVIZI = { etoro: ['eToro', 'Legge i post su Bitcoin, altre criptovalute e principali indici.'], gemini: ['Gemini', 'L’agente che ragiona, concorrente numero 21.'] };
+const SERVIZI = { etoro: ['eToro', 'Legge i post su Bitcoin, altre criptovalute e principali indici.'], gemini: ['Gemini', 'L’agente che ragiona. Decisioni e chat sono nella scheda Gemini.'] };
 function disegnaCollegamenti(c) {
   return [h('div', { class: 'due' }, ...Object.entries(SERVIZI).map(([k, [nome, cosa]]) => { const s = c[k];
     return h('div', { class: 'carta-q' }, h('h3', {}, nome), h('p', {}, h('span', { class: 'stato ' + (s.stato === 'collegato' ? 'attiva' : ['chiave rifiutata', 'errore', 'limite raggiunto'].includes(s.stato) ? 'errore' : '') }, s.stato)), h('p', { class: 'tenue' }, cosa),
@@ -54,11 +54,4 @@ function disegnaCollegamenti(c) {
 function mostraCollegamenti(c) { metti2('collegamenti-box', JSON.stringify(c) + Date.now(), () => disegnaCollegamenti(c)); }
 let ultimiColl = '';
 async function collegamenti() { try { const c = await fetch('/api/collegamenti').then(r => r.json()), f = JSON.stringify(c); if (c.gemini && f !== ultimiColl) { ultimiColl = f; mostraCollegamenti(c); } } catch { /* app spenta */ } }
-async function agente() {
-  let a; try { a = (await fetch('/api/analista').then(r => r.json())).agente; } catch { return; }
-  $('agente').hidden = !a; if (!a) return;
-  metti2('agente-box', JSON.stringify(a), () => a.decisioni.length ? a.decisioni.map(d => h('article', { class: 'art ' + (d.azione === 'compra' ? 'pos' : d.azione === 'vendi' ? 'neg' : 'neu') },
-    h('div', { class: 'art-riga' }, h('strong', {}, d.azione === 'aspetta' ? 'Aspetta' : `${d.azione === 'compra' ? 'Compra' : 'Vendi'} il ${fmt(d.quota * 100, 0)}%${d.eseguita ? '' : ' (non eseguito)'}`), h('span', { class: 'tenue art-data' }, `${quando(d.t)} · fiducia ${fmt(d.fiducia * 100, 0)}% · Bitcoin a ${eu(d.prezzo, 0)}`)),
-    h('p', {}, d.motivo), h('div', { class: 'chips' }, ...d.segnali.map(s => h('span', { class: 'chip tema' }, s.replace(/_/g, ' ')))))) : [h('p', { class: 'tenue' }, 'Nessuna decisione ancora: la prima arriva pochi minuti dopo la partenza.')]);
-}
-collegamenti(); agente(); setInterval(() => { collegamenti(); agente(); }, 30000);
+collegamenti(); setInterval(collegamenti, 30000);

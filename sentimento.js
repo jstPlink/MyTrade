@@ -65,7 +65,7 @@ class Sentimento {
       if (!r.ok) throw new Error('risposta ' + r.status);
       const j = await r.json();
       this.fng = j.data.map(d => ({ giorno: +d.timestamp * 1000, valore: +d.value })).filter(d => d.valore >= 0 && d.valore <= 100).sort((a, b) => a.giorno - b.giorno);
-      const candele = await this.mercato.grafico('XBTEUR', 1440);
+      const candele = await this.mercato.grafico(1440);
       this.analisi = analisi(this.fng, candele.map(c => ({ giorno: Math.floor(c.t / 86400_000) * 86400_000, chiude: c.chiude })));
       this.ultimoFng = Date.now(); delete this.errori.fng;
     } catch (e) { this.errori.fng = e.message; return; }

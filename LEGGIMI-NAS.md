@@ -40,8 +40,8 @@ Stanno nello stesso file `.env` della password, sul NAS.
    - **limite raggiunto**: aspetta, riparte da solo
 
 ## 4. Far partire la gara
-Pulsante **Avvia tutte per 48 ore**: 20 strategie, 500 € finti ciascuna, chiusura automatica al 10% di perdita. Se Gemini è collegato parte anche lui, sono 21.
-Meglio collegare Gemini **prima** di premere. Se lo colleghi dopo, parte da solo con le sue 48 ore e la classifica lo segnala.
+Nella scheda **Gara** scegli durata, importo, perdita massima e mercati, poi premi **Avvia**: 20 strategie su 22 mercati, ognuna con il suo portafoglio finto. Se Gemini è collegato parte anche lui.
+Meglio collegare Gemini **prima** di premere. Se lo colleghi dopo, parte da solo con la stessa durata e la classifica lo segnala.
 I bot che usano i social hanno bisogno di circa 6 ore di dati: all'inizio stanno fermi e lo scrivono. Se vuoi una gara più equa, aggiorna l'app e avvia la gara il giorno dopo.
 
 ## 5. Tornare a una versione precedente

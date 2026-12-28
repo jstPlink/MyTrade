@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="versione" content="{{versione}}">
 <title>MyTrade</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/stile.css">
+<link rel="stylesheet" href="/stile.css?v={{versione}}">
 </head>
 <body>
 <header>
   <div class="dentro">
-    <div><h1>MyTrade <a id="versione" class="versione" href="#versioni" hidden></a></h1><p>Soldi finti, prezzi veri · <a href="/risorse">Link alla pagina delle fonti</a></p></div>
+    <div><h1>MyTrade <a id="versione" class="versione" href="#versioni" aria-label="Versione {{versione}}: vedi gli aggiornamenti">v{{versione}}</a></h1><p>Soldi finti, prezzi veri · <a href="/risorse">Pagina delle fonti</a></p></div>
     <div class="btc" aria-live="off"><p>Bitcoin adesso</p><strong id="prezzo">…</strong><span id="var"></span></div>
   </div>
 </header>
@@ -18,49 +19,82 @@
   <p id="avviso" role="alert" hidden></p>
 
   <div id="scheda-bot" class="scheda" role="tabpanel" aria-labelledby="tab-bot">
-    <section id="mercati"><h2>Mercato dal vivo</h2>
-      <p class="intro">Prezzi veri di Kraken, aggiornati ogni pochi secondi. </p>
-      <div id="mercato-box"></div></section>
+    <div class="colonne"><div class="principale">
     <section id="corso" hidden><h2>Classifica</h2>
       <p class="intro" id="classifica-intro"></p>
+      <div id="numeri-gara" class="kpi-griglia kpi4"></div>
+      <div class="filtri"><label>Mercato <select id="filtro-mercato"></select></label><label>Strategia <select id="filtro-strategia"></select></label></div>
       <div id="classifica"></div><div id="dettaglio"></div></section>
-    <section class="tutte"><h2>Avvia tutte le strategie insieme</h2>
-      <p class="intro">Tutte partono nello stesso momento e alle stesse condizioni: 500 € finti ciascuna, 48 ore, chiusura automatica se perdono il 10%. Alla fine l’analista scrive le somme. Chi ha già una prova in corso viene saltato.</p>
-      <button id="avvia-tutte">Avvia tutte per 48 ore</button> <span id="esito-tutte" role="status" class="tenue"></span></section>
-    <section><h2>Lancia una sola strategia</h2>
-      <p class="intro">Scegli quanto denaro finto darle, per quanto tempo e quanta perdita accetti.</p>
-      <div class="lancio-form">
-        <label>Importo <span class="campo"><input id="importo" type="number" min="30" max="1000000" step="10" value="500" inputmode="decimal"> €</span></label>
-        <label>Durata <select id="durata">
-          <option value="2">2 ore</option><option value="6">6 ore</option><option value="12">12 ore</option><option value="24">1 giorno</option>
-          <option value="48" selected>2 giorni</option><option value="72">3 giorni</option><option value="168">7 giorni</option></select></label>
-        <label>Perdita massima <span class="campo"><input id="perdita" type="number" min="0.5" max="90" step="0.5" value="10" inputmode="decimal"> %</span></label>
-      </div>
-      <ul class="regole">
-        <li><strong>Ogni strategia decide da sola</strong> quando comprare, quando vendere e quanto investire.</li>
-        <li><strong>Limite di perdita:</strong> se la prova perde più del limite, vende tutto e si chiude da sola, in qualsiasi momento.</li>
-        <li><strong>Alla scadenza</strong> vende tutto e scrive il rapporto.</li>
-        <li><strong>Se manca una fonte</strong> (social, notizie, indice), la strategia che la usa sta ferma e lo dice.</li>
-      </ul>
-      <div id="strategie"></div></section>
+    <section id="niente-gara"><h2>Nessuna gara in corso</h2>
+      <p class="intro">Scegli mercati e durata, poi avvia. Ogni strategia riceve un portafoglio finto separato per ogni mercato, così si vede dove funziona e dove no.</p></section>
     <section id="finite" hidden><h2>Prove finite</h2><div id="lista-finite"></div></section>
+    </div><div class="lato">
+    <section id="scadenza" hidden><h2>Scadenza di tutte le prove</h2>
+      <div class="pannello">
+        <p>Vale per tutte le prove aperte. Puoi allungare o accorciare, fino a 31 giorni da oggi.</p>
+        <div class="azioni"><button class="secondario" data-sposta="24">+1 giorno</button><button class="secondario" data-sposta="48">+2 giorni</button><button class="secondario" data-sposta="168">+7 giorni</button></div>
+        <div class="azioni"><label class="campo-riga">Oppure fino a <input id="nuova-fine" type="datetime-local"></label><button id="cambia-fine">Cambia scadenza</button></div>
+        <p id="esito-scadenza" role="status" class="tenue"></p>
+        <button id="chiudi-tutte" class="pericolo">Chiudi tutte adesso</button>
+      </div></section>
+    <section class="tutte"><h2>Avvia le strategie insieme</h2>
+      <div class="pannello">
+        <div class="lancio-form">
+          <label>Durata <select id="durata"><option value="48">2 giorni</option><option value="168" selected>7 giorni</option><option value="336">14 giorni</option><option value="altra">Altra…</option></select></label>
+          <label id="campo-ore" hidden>Ore <input id="ore-altra" type="number" min="1" max="744" value="72" inputmode="numeric"></label>
+          <label>Importo per bot, € <input id="importo" type="number" min="30" max="1000000" step="10" value="500" inputmode="decimal"></label>
+          <label>Perdita massima, % <input id="perdita" type="number" min="0.5" max="90" step="0.5" value="10" inputmode="decimal"></label>
+        </div>
+        <div class="scelte mercati-veloci" role="group" aria-label="Scelta veloce dei mercati"><button id="m-tutti" class="scelta">Tutti i mercati</button><button id="m-cripto" class="scelta">Solo cripto</button><button id="m-azioni" class="scelta">Solo azioni</button></div>
+        <div id="scelta-mercati"></div>
+        <p id="conto-lancio" class="tenue"></p>
+        <button id="avvia-tutte" disabled>Avvia le prove</button> <p id="esito-tutte" role="status"></p>
+        <p class="tenue">Partono tutte nello stesso momento. Chi perde più del limite vende tutto e si chiude da solo. Le strategie che usano social, notizie e indice paura lavorano solo sulle cripto.</p>
+      </div></section>
+    </div></div>
+    <section><h2>Le strategie</h2>
+      <p class="intro">Ogni strategia decide da sola quando comprare, quando vendere e quanto investire. Per provarne una sola usa durata, importo e perdita scelti sopra. <label class="campo-riga">Mercato <select id="mercato-solo"></select></label></p>
+      <div id="strategie"></div></section>
     <section class="note"><h2>Da sapere</h2>
       <ul>
         <li>L’app deve restare accesa per tutta la prova. Se si spegne, i bot si fermano e ripartono alla riaccensione, ma il tempo della prova continua.</li>
-        <li>Ogni acquisto e ogni vendita costa lo <span id="comm"></span> di commissione, come su Kraken Pro per chi muove piccole somme.</li>
+        <li>Ogni acquisto e ogni vendita di cripto costa lo <span id="comm"></span>, la tariffa di Kraken Pro per piccole somme. Sulle azioni costa lo <span id="comm-azioni"></span>: lo 0,08% di Kraken più un margine prudente per cambiare euro in dollari.</li>
+        <li>Le azioni sono token di Kraken che seguono il titolo vero, non il titolo stesso. Si scambiano in dollari, l’app li converte in euro. Se il mercato è fermo i bot non operano e aspettano.</li>
         <li>Il valore mostrato è quanto avresti in tasca vendendo tutto subito. Per questo appena compra un bot parte un po’ sotto l’importo.</li>
         <li>Poco tempo vuol dire pochi dati: un buon risultato può essere fortuna. Rifai la prova più volte prima di trarre conclusioni.</li>
       </ul></section>
     <section id="versioni"><h2>Versioni dell’app</h2><div id="versioni-box"></div></section>
   </div>
 
+  <div id="scheda-mercati" class="scheda" role="tabpanel" aria-labelledby="tab-mercati" hidden>
+    <div class="colonne pari"><section><h2>Dal più stabile al più mosso</h2>
+      <p class="intro">In cima ci sono i mercati che si muovono meno. <strong>Stabile non vuol dire che guadagna:</strong> vuol dire che di solito oscilla e cala meno.</p>
+      <div id="stabilita-box"><p class="tenue">Carico i prezzi degli ultimi 30 giorni…</p></div></section>
+    <section><h2>Mercato dal vivo</h2>
+      <p class="intro">Prezzi veri di Kraken in euro. I triangoli sono le operazioni finte dei bot.</p>
+      <div id="mercato-box"></div></section></div>
+  </div>
+
+  <div id="scheda-gemini" class="scheda" role="tabpanel" aria-labelledby="tab-gemini" hidden>
+    <div class="colonne pari"><section class="chat-sezione"><h2>Chiedi a Gemini</h2>
+      <p class="intro">Risponde guardando i dati veri della gara. Da qui non può comprare, vendere o cambiare le strategie.</p>
+      <div id="gemini-stato"></div>
+      <div id="chat-box" class="chat" aria-live="polite"></div>
+      <div class="scelte" id="domande-pronte"></div>
+      <form id="form-chat"><label for="domanda" class="nascosto">La tua domanda</label><textarea id="domanda" rows="2" maxlength="600" placeholder="Scrivi una domanda…"></textarea><button type="submit">Chiedi</button></form>
+      <p id="esito-chat" role="status" class="tenue"></p></section>
+    <section><h2>Cosa sta facendo</h2>
+      <p class="intro">Gemini può sbagliare anche quando sembra sicuro. Agisce solo sui suoi portafogli finti.</p>
+      <div id="gemini-box"></div></section></div>
+  </div>
+
   <div id="scheda-social" class="scheda" role="tabpanel" aria-labelledby="tab-social" hidden>
     <p class="intro" style="margin-top:28px">Quello che si dice in giro e quanto è nervoso il mercato. Sono analisi del passato: non dicono cosa succederà. Altri link nella <a href="/risorse">pagina delle fonti</a>.</p>
     <p id="errori-notizie" class="avviso-piccolo" hidden></p>
-    <section><h2>Collegamenti con chiave</h2><div id="collegamenti-box"><p class="tenue">Carico…</p></div></section>
+    <div class="colonne pari"><section><h2>Collegamenti con chiave</h2><div id="collegamenti-box"><p class="tenue">Carico…</p></div></section>
     <section><h2>Fonti collegate</h2>
       <p class="intro">L’app legge soltanto post e titoli pubblici, non scrive nulla e non salva testi né nomi degli autori dei social: tiene solo i conteggi.</p>
-      <div id="fonti-box"><p class="tenue">Carico…</p></div></section>
+      <div id="fonti-box"><p class="tenue">Carico…</p></div></section></div>
     <section id="umore"><h2>Paura e avidità</h2><div id="fng-box"><p class="tenue">Carico…</p></div></section>
     <section><h2>L’ultima settimana, giorno per giorno</h2>
       <p class="intro">Per ogni giorno: cosa ha fatto il prezzo, la mossa più forte e cosa dicevano i titoli in quelle ore.</p>
@@ -81,22 +115,23 @@
     <section><h2>Social, notizie e prezzo</h2>
       <p class="intro">Quanto se ne parla, con che tono, e se questi segnali si muovono insieme al prezzo di Bitcoin. <strong>Correlazione non è causa:</strong> due cose possono muoversi insieme per caso o per un terzo motivo.</p>
       <div id="social-box"><p class="tenue">Carico…</p></div></section>
-    <section id="agente" hidden><h2>Le decisioni di Gemini</h2>
-      <p class="intro">Gemini è un modello linguistico: a differenza delle altre strategie valuta i dati nel loro insieme e spiega cosa ha scelto. Può sbagliare anche quando sembra sicuro, e agisce solo sul portafoglio finto.</p>
-      <div id="agente-box"></div></section>
     <section id="analista"><h2>Messaggi dell’analista</h2>
       <p class="intro">Ogni 2 ore l’app scrive un messaggio sull’umore del mercato, con regole fisse su prezzo, indice paura/avidità, notizie e social. Quando finiscono le prove lanciate insieme, scrive la classifica e le somme. Questi messaggi non li scrive un modello che ragiona, e l’analista non lancia né ferma nessun bot: sono spunti da valutare, non consigli.</p>
       <div id="analista-box"><p class="tenue">Carico…</p></div></section>
   </div>
 </main>
 <nav class="tabbar" role="tablist" aria-label="Sezioni dell’app">
-  <button role="tab" id="tab-bot" aria-controls="scheda-bot" aria-selected="true">Analizza e lancia <span id="badge-bot" class="badge" hidden></span></button>
+  <button role="tab" id="tab-bot" aria-controls="scheda-bot" aria-selected="true">Gara <span id="badge-bot" class="badge" hidden></span></button>
+  <button role="tab" id="tab-mercati" aria-controls="scheda-mercati" aria-selected="false" tabindex="-1">Mercati</button>
+  <button role="tab" id="tab-gemini" aria-controls="scheda-gemini" aria-selected="false" tabindex="-1">Gemini</button>
   <button role="tab" id="tab-social" aria-controls="scheda-social" aria-selected="false" tabindex="-1">Social</button>
   <button role="tab" id="tab-pareri" aria-controls="scheda-pareri" aria-selected="false" tabindex="-1">Analista</button>
 </nav>
-<script src="/app.js"></script>
-<script src="/grafici.js"></script>
-<script src="/sentimento.js"></script>
-<script src="/social-ui.js"></script>
+<script src="/app.js?v={{versione}}"></script>
+<script src="/grafici.js?v={{versione}}"></script>
+<script src="/mercati-ui.js?v={{versione}}"></script>
+<script src="/gemini-ui.js?v={{versione}}"></script>
+<script src="/sentimento.js?v={{versione}}"></script>
+<script src="/social-ui.js?v={{versione}}"></script>
 </body>
 </html>

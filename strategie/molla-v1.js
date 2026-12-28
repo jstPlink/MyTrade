@@ -3,7 +3,7 @@
 // Segnale: oscillazioni delle ultime 5 ore tra le più piccole degli ultimi 3 giorni, poi chiusura sopra la fascia normale.
 // Uscita: ritorno sotto la media delle 5 ore.
 // Rischio: la molla può scattare verso il basso subito dopo.
-const { chiusure, dev, sma, aspetta, compra, vendi } = require(process.env.BOT_BASE + '/indicatori');
+const { chiusure, dev, sma, aspetta, compra, vendi, euro } = require(process.env.BOT_BASE + '/indicatori');
 const larghezza = (v, fine) => { const x = v.slice(fine - 20, fine); return dev(x) / sma(x, 20); };
 
 module.exports = {
@@ -19,6 +19,6 @@ module.exports = {
       if (storia.filter(s => s < ora).length / storia.length <= .25) g.calma = m.ora; else g.calma ??= 0;
     }
     if (m.ora - g.calma > 4 * 3600_000) return aspetta('Il mercato non è abbastanza calmo.');
-    return u > alto ? compra(m.euro * .85, 'Dopo la calma il prezzo è scattato in alto: compro.') : aspetta(`Mercato molto calmo: compro se supera ${Math.round(alto)} €.`);
+    return u > alto ? compra(m.euro * .85, 'Dopo la calma il prezzo è scattato in alto: compro.') : aspetta(`Mercato molto calmo: compro se supera ${euro(alto)}.`);
   },
 };

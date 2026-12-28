@@ -32,7 +32,7 @@ function scrivi(d) {
     righe.push(`Nelle ultime 24 ore ci sono ${t.ultime24h} titoli di notizie, di tono ${tono}.`);
     if (t.totaleRaccolti < 200) spunti.push(`I titoli raccolti sono ${t.totaleRaccolti}: troppo pochi per dire se anticipano il prezzo. Per ora sono solo contesto.`);
   } else righe.push('Nelle ultime 24 ore non ho titoli nuovi da leggere.');
-  if (d.var24hPct !== null && Math.abs(d.var24hPct) >= 4) spunti.push(`Il prezzo si è mosso del ${pct(d.var24hPct)} in un giorno: mercato nervoso, le commissioni (circa 1,64% per giro) pesano di più se il bot opera spesso.`);
+  if (d.var24hPct !== null && Math.abs(d.var24hPct) >= 4) spunti.push(`Il prezzo si è mosso del ${pct(d.var24hPct)} in un giorno: mercato nervoso, le commissioni (circa 1,64% per giro sulle cripto) pesano di più se il bot opera spesso.`);
   if (d.prove) spunti.push(`Hai ${d.prove} ${d.prove === 1 ? 'prova' : 'prove'} in corso: lascia finire prima di cambiare idea, e confronta sempre il risultato con “compra e tieni”.`);
   else spunti.push('Non hai prove in corso: se vuoi confrontare più bot, lanciali insieme così vedono lo stesso mercato.');
   const so = d.social;
@@ -73,12 +73,20 @@ class Analista {
 
   // Quando tutte le prove lanciate insieme sono finite: classifica e lezioni, una volta sola, qui e in diario/lezioni.md.
   tiraLeSomme() {
-    for (const g of L.gruppiConclusi(this.motore.vista())) {
+    const nomi = Object.fromEntries(Object.entries(this.motore.mercati).map(([k, m]) => [k, m.nome || k]));
+    for (const g of L.gruppiConclusi(this.motore.brevi())) {
       const k = L.chiaveGruppo(g); if (this.gruppi.includes(k)) continue;
       this.gruppi.push(k);
       const f = this.diario && this.diario.file('lezioni.md');
       if (f && fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes(`## Prove ${k} chiuse`)) { this.salva(); continue; } // già scritte dalla versione precedente
-      const s = L.somme(g), t = this.ora();
+      if (new Set(g.map(p => p.mercato)).size > 1) {
+        const s = L.sommeGara(g, nomi), t = this.ora();
+        this.messaggi = this.messaggi.concat({ t, tipo: 'somme', titolo: `Le somme su ${g.length} prove`, umore: 'neutro', kpi: s.strategie.slice(0, 4).map((x, i) => ({ e: `${i + 1}ª ${x.nome}`, v: pct(x.media, 2), s: `media su ${x.n} mercati`, tono: x.media > 0 ? 'su' : x.media < 0 ? 'giu' : '' })), righe: s.righe, spunti: s.spunti }).slice(-500);
+        this.salva();
+        if (this.diario) try { this.diario.accoda('lezioni.md', L.paginaGara(g, s, nomi, t)); } catch (e) { console.error('Lezioni: ' + e.message); }
+        continue;
+      }
+      const s = L.somme(this.motore.vista(this.motore.prove.filter(p => g.some(q => q.id === p.id)))), t = this.ora();
       this.messaggi = this.messaggi.concat({ t, tipo: 'somme', titolo: `Le somme su ${g.length} prove`, umore: 'neutro', kpi: s.ord.slice(0, 4).map((p, i) => ({ e: `${i + 1}ª ${p.nome}`, v: pct(p.guadagnoPct, 2), s: `compra e tieni ${pct(p.fermoPct, 2)}`, tono: p.guadagnoPct > 0 ? 'su' : p.guadagnoPct < 0 ? 'giu' : '' })), righe: s.righe, spunti: s.spunti }).slice(-500);
       this.salva();
       if (this.diario) try { this.diario.accoda('lezioni.md', L.pagina(g, s, t)); } catch (e) { console.error('Lezioni: ' + e.message); }
@@ -92,7 +100,7 @@ class Analista {
     const s = this.sentimento.vista();
     if (!s.fng.length || !this.mercato.prezzo) return null; // aspetto i dati veri, non scrivo a vuoto
     const c = this.mercato.candele, var24 = c.length >= 96 ? (this.mercato.prezzo.ultimo / c[c.length - 96].chiude - 1) * 100 : null;
-    const m = { t: this.ora(), ...scrivi({ prezzo: this.mercato.prezzo.ultimo, var24hPct: var24, fng: s.fng, analisi: s.analisi, titoli: s.titoli, fasi: s.fasi, social: this.social && this.social.vista(), prove: this.motore.vista().filter(p => p.stato === 'in corso' || p.stato === 'in attesa').length }) };
+    const m = { t: this.ora(), ...scrivi({ prezzo: this.mercato.prezzo.ultimo, var24hPct: var24, fng: s.fng, analisi: s.analisi, titoli: s.titoli, fasi: s.fasi, social: this.social && this.social.vista(), prove: this.motore.prove.filter(p => p.stato === 'in corso' || p.stato === 'in attesa').length }) };
     this.messaggi = this.messaggi.concat(m).slice(-500);
     this.salva();
     if (this.diario) try { this.aggiornaDiario(m, s); } catch (e) { console.error('Diario: ' + e.message); }
@@ -101,11 +109,13 @@ class Analista {
 
   // Archivio dei messaggi (mai cancellato) e documento "prossime scelte", riscritto a ogni messaggio.
   aggiornaDiario(m, s) {
-    const prove = this.motore.vista().filter(p => p.stato === 'in corso' || p.stato === 'in attesa');
-    const bot = prove.map(p => ({ prova: p.numero, nome: `${p.nome} v${p.versione}`, stato: p.stato, valore: p.valore, budget: p.budget, guadagnoPct: p.guadagnoPct, parti: p.sbloccate, pensiero: p.pensiero }));
+    const aperta = p => p.stato === 'in corso' || p.stato === 'in attesa', prove = this.motore.brevi(aperta), tante = prove.length > 40;
+    // Con centinaia di prove si scrive la media di ogni strategia, non una riga per prova.
+    const medie = tante ? L.perStrategia(prove).map(x => ({ nome: x.nome, mercati: x.n, mediaPct: x.media, controFermo: x.controFermo, controMoneta: x.controMoneta })) : null;
+    const bot = tante ? [] : this.motore.vista(this.motore.prove.filter(aperta)).map(p => ({ prova: p.numero, nome: `${p.nome} v${p.versione}`, stato: p.stato, valore: p.valore, budget: p.budget, guadagnoPct: p.guadagnoPct, parti: p.sbloccate, pensiero: p.pensiero }));
     const kpi = k => (m.kpi.find(x => x.e === k) || {}).v;
     const riassunto = `${m.titolo} · Bitcoin ${kpi('Bitcoin') || 'n/d'} · indice ${kpi('Paura / avidità') || 'n/d'} · ${(m.kpi.find(x => x.e.startsWith('Titoli')) || {}).s || ''}`;
-    this.diario.aggiungi('messaggi.jsonl', { t: m.t, riassunto, messaggio: m, bot, fasi: s.fasi && s.fasi.corrente, articoli24h: s.titoli.ultime24h });
+    this.diario.aggiungi('messaggi.jsonl', { t: m.t, riassunto, messaggio: m, bot, ...(medie ? { medie } : {}), fasi: s.fasi && s.fasi.corrente, articoli24h: s.titoli.ultime24h });
     const d = t => new Date(t).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const storico = this.diario.letti('messaggi.jsonl'), ultimi = storico.slice(-30).reverse();
     const attesa = prove.filter(p => p.stato === 'in attesa');
@@ -122,7 +132,7 @@ ${m.spunti.map(x => `- ${x}`).join('\n')}
 ${m.righe.map(x => `- ${x}`).join('\n')}
 
 ## Bot al lavoro
-${bot.length ? bot.map(b => `- Prova ${b.prova}, ${b.nome}: ${b.valore.toFixed(2).replace('.', ',')} € su ${b.budget} € (${b.guadagnoPct.toFixed(1).replace('.', ',')}%)${b.parti ? `, parti usate ${b.parti} su 3` : ''}${b.stato === 'in attesa' ? ', **in attesa di decisione**' : ''}. Pensa: ${b.pensiero}`).join('\n') : '- Nessun bot in corso.'}
+${medie ? `- ${prove.length} prove aperte. Media di ogni strategia:\n` + medie.map(x => `- ${x.nome}: ${x.mediaPct.toFixed(2).replace('.', ',')}% su ${x.mercati} mercati`).join('\n') : bot.length ? bot.map(b => `- Prova ${b.prova}, ${b.nome}: ${b.valore.toFixed(2).replace('.', ',')} € su ${b.budget} € (${b.guadagnoPct.toFixed(1).replace('.', ',')}%)${b.parti ? `, parti usate ${b.parti} su 3` : ''}${b.stato === 'in attesa' ? ', **in attesa di decisione**' : ''}. Pensa: ${b.pensiero}`).join('\n') : '- Nessun bot in corso.'}
 
 ## Ultimi messaggi (da quello più recente)
 ${ultimi.map(x => `- ${d(x.t)}: ${x.riassunto}`).join('\n')}
@@ -136,11 +146,6 @@ Tutto in questa cartella, una riga per voce, mai cancellato:
 `);
   }
 
-  vista() { const u = this.messaggi.filter(m => m.tipo !== 'somme').pop(); return { ogniOre: 2, prossimo: (u ? u.t : this.ora()) + DUE_ORE, messaggi: this.messaggi.slice(-50).reverse(), agente: this.agente() }; }
-  // Le ultime decisioni di Gemini, con motivo ed esito.
-  agente() {
-    const p = this.motore.prove.filter(p => /^gemini-/.test(p.file)).pop(); if (!p) return null;
-    return { prova: p.numero, stato: p.stato, decisioni: ((p.memoria && p.memoria.storia) || []).slice(-12).reverse() };
-  }
+  vista() { const u = this.messaggi.filter(m => m.tipo !== 'somme').pop(); return { ogniOre: 2, prossimo: (u ? u.t : this.ora()) + DUE_ORE, messaggi: this.messaggi.slice(-50).reverse() }; }
 }
 module.exports = { Analista, scrivi, NOMI_SEGNALI };

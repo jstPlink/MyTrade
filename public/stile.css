@@ -149,3 +149,32 @@ header p a { color: inherit; text-decoration: underline; font-weight: 400; }
 .stato { display: inline-block; padding: 1px 9px; border-radius: 12px; font-size: 13px; border: 1px solid var(--riga); white-space: nowrap; } .stato.attiva { border-color: var(--su); color: var(--su); } .stato.errore { border-color: var(--giu); color: var(--giu); }
 .due { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 12px; } .tab-fonti { background: var(--carta); } .tab-fonti th, .tab-fonti td { padding: 7px 14px; } td.forte { font-weight: 700; }
 .barre-ore { width: 100%; height: 90px; display: block; }
+
+/* ---- versione 3: tutta la larghezza, colonne, mercati, chat ---- */
+.dentro { max-width: none; padding-inline: clamp(16px, 2vw, 40px); }
+header .dentro { align-items: center; }
+.versione { display: inline-block; vertical-align: 4px; margin-left: 6px; padding: 3px 10px; font-size: 16px; line-height: 1.3; opacity: 1; color: var(--testata); background: #fff; border-radius: 4px; text-decoration: none; } @media (prefers-color-scheme: dark) { .versione { background: #d6e3f0; } }
+section { margin: 28px 0; } .colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; align-items: start; } .colonne > * { min-width: 0; }
+@media (min-width: 1200px) { .colonne { grid-template-columns: minmax(0, 1fr) 400px; } .colonne.pari { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #scheda-mercati .colonne { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
+@media (min-width: 2200px) { .colonne { grid-template-columns: minmax(0, 1fr) 640px; } }
+@media (max-width: 1199px) { .colonne:not(.pari) .lato { order: -1; } #scheda-bot:has(#corso:not([hidden])) .lato { order: 0; } }
+.pannello { background: var(--carta); padding: 16px 20px; display: grid; gap: 12px; justify-items: start; } .pannello .lancio-form { padding: 0; gap: 12px 16px; } .pannello .azioni { margin: 0; gap: 8px; } .lancio-form input { width: 130px; }
+.pannello input[type=datetime-local], .campo-riga select, .filtri select, .campo-mercato select { font: 16px "Segoe UI", system-ui, sans-serif; padding: 8px 10px; background: var(--pista); color: var(--testo); border: 1px solid var(--riga); border-radius: 4px; max-width: 100%; }
+.mercati-veloci { margin: 0; } fieldset { border: 0; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 10px; } #scelta-mercati { width: 100%; } legend { font-weight: 600; padding: 0 0 4px; }
+.spunta { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 15px; cursor: pointer; } .spunta input { width: 18px; height: 18px; accent-color: var(--bottone); flex: none; }
+#avvia-tutte { font-size: 18px; padding: 14px 24px; } .pericolo { background: var(--carta); color: var(--giu); border: 1px solid var(--giu); }
+.filtri { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 10px; } .filtri label, .campo-mercato, .campo-riga { color: var(--tenue); font-size: 14px; } .campo-mercato { display: block; margin-bottom: 10px; }
+.sotto-tabella, .vuoto { padding: 8px 12px; background: var(--carta); } td .inline { display: inline; } .kpi { background: var(--carta); border: 0; border-radius: 0; } .kpi4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+#strategie { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; } #strategie .strategia { grid-template-columns: minmax(0, 1fr); align-content: start; border: 0; } #strategie .strategia button { justify-self: start; }
+.note ul { max-width: 100ch; } #versioni-box ul { max-width: 100ch; }
+.barra-riga { display: flex; align-items: center; gap: 8px; } .barra-m { height: 8px; background: var(--blu); } .spiega { list-style: none; padding: 8px 12px; margin: 0; background: var(--carta); color: var(--tenue); font-size: 14px; }
+.gemini-riga { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 10px; }
+.chat { background: var(--carta); padding: 14px; height: clamp(260px, 46vh, 640px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; } .bolla { background: var(--pista); padding: 10px 14px; max-width: min(75ch, 92%); align-self: flex-start; border-radius: 4px; overflow-wrap: anywhere; } .bolla p + p { margin-top: 6px; } .bolla.mia { background: var(--bottone); color: #fff; align-self: flex-end; }
+#form-chat { display: flex; gap: 10px; align-items: end; } #form-chat textarea { flex: 1; min-width: 0; font: 16px "Segoe UI", system-ui, sans-serif; padding: 10px; background: var(--carta); color: var(--testo); border: 1px solid var(--riga); border-radius: 4px; resize: vertical; }
+.nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .titoletto { font-size: 18px; margin: 18px 0 8px; } .pensa { background: var(--carta); margin-bottom: 8px; }
+#analista-box { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 14px; align-items: start; } #analista-box > p { grid-column: 1 / -1; } #analista-box .messaggio-bello { margin: 0; }
+#articoli-box { max-width: none; }
+@media (max-width: 760px) { header .dentro { gap: 12px; } .tabbar { gap: 0; padding: 6px 4px; } .tabbar button { font-size: 14px; padding: 12px 2px; } .btc strong { white-space: nowrap; } .btc span { font-size: 13px; } }
+[hidden] { display: none !important; }
+@media (min-width: 1200px) { #scheda-bot:has(#corso[hidden]) .colonne { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } #scheda-bot:has(#corso[hidden]) .lato { order: -1; } }
+.intro { max-width: 110ch; } .tab-fonti td { overflow-wrap: anywhere; }

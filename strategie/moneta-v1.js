@@ -5,6 +5,8 @@
 // Rischio: è pura fortuna, nel bene e nel male.
 const { aspetta, compra, vendi } = require(process.env.BOT_BASE + '/indicatori');
 const dado = n => { let x = (n ^ 0x5bd1e995) >>> 0; x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d); x = Math.imul(x ^ (x >>> 12), 0x297a2d39); return ((x ^ (x >>> 15)) >>> 0) / 4294967296; };
+// Ogni gara e ogni mercato hanno i loro tiri, sempre gli stessi a parità di prova.
+const seme = m => [...((m.mercato && m.mercato.id) || 'BTC')].reduce((s, c) => Math.imul(s, 31) + c.charCodeAt(0) | 0, Math.floor(m.inizio / 60_000));
 
 module.exports = {
   nome: 'Moneta', versione: 1, capitaleLibero: true, fonti: 'nessuna',
@@ -14,7 +16,7 @@ module.exports = {
   decidi(m) {
     const ora = Math.floor((m.ora - m.inizio) / 3600_000);
     if (m.memoria.tirato === ora) return aspetta(m.btc > 0 ? 'Il dado ha detto di tenere, per ora.' : 'Il dado ha detto di restare fuori, per ora.');
-    m.memoria.tirato = ora; const d = dado(20261228 + ora);
+    m.memoria.tirato = ora; const d = dado(seme(m) + ora);
     if (m.btc > 0) return d < 1 / 10 ? vendi(m, 'Il dado dice di vendere.') : aspetta('Il dado dice di tenere.');
     return d < 1 / 6 ? compra(m.euro * .8, 'Il dado dice di comprare.') : aspetta('Il dado dice di restare fuori.');
   },
