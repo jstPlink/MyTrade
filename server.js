@@ -111,7 +111,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url === '/api/gara') { const g = +new URL(req.url, indirizzo).searchParams.get('gruppo'); return invia(res, 200, { gara: g ? motore.brevi(p => p.gruppo === g || p.conGruppo === g) : [] }); }
     if (req.method === 'GET' && url === '/api/mercati') { const g = motore.gara(); return invia(res, 200, { mercati: mercati.vista(g.length ? Math.min(...g.map(p => p.inizio)) : null), cambio: mercati.cambio }); }
     if (req.method === 'GET' && url === '/api/gemini') return invia(res, 200, chat.vista());
-    if (req.method === 'GET' && url === '/api/simulazione') return invia(res, 200, { archivio: archivio.vista() });
+    if (req.method === 'GET' && url === '/api/simulazione') { const dir = path.join(dati, 'allenamento'), n = new URL(req.url, indirizzo).searchParams.get('passo'), f = x => path.join(dir, `passo-${x}.json`);
+      if (n !== null) return /^[1-9]$/.test(n) && fs.existsSync(f(n)) ? manda(res, 200, 'application/json', fs.readFileSync(f(n), 'utf8')) : invia(res, 404, { errore: 'Passo non trovato' }); // scritti da allenamento/allena.js
+      return invia(res, 200, { archivio: archivio.vista(), passi: [1, 2, 3, 4, 5, 6].filter(x => fs.existsSync(f(x))).map(x => ({ passo: x, quando: fs.statSync(f(x)).mtimeMs })) }); }
     if (req.method === 'GET' && url === '/api/social') return invia(res, 200, social.vista());
     if (req.method === 'GET' && url === '/api/collegamenti') return invia(res, 200, collegamenti());
     if (req.method === 'GET' && url === '/api/note') return invia(res, 200, { note: diario.letti('note.jsonl').slice(-50).reverse() });

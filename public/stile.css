@@ -179,3 +179,7 @@ section { margin: 28px 0; } .colonne { display: grid; grid-template-columns: min
 @media (min-width: 1200px) { #scheda-bot:has(#corso[hidden]) .colonne { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } #scheda-bot:has(#corso[hidden]) .lato { order: -1; } }
 .intro { max-width: 110ch; } .tab-fonti td { overflow-wrap: anywhere; }
 progress { width: 100%; max-width: 520px; height: 10px; accent-color: var(--blu); }
+.passi-sim .scelta { display: grid; gap: 2px; text-align: left; font-size: 13px; } .passi-sim .scelta strong { font-size: 17px; } .passi-sim .scelta:disabled { opacity: .55; cursor: default; }
+.scheda-sim { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; gap: 10px 20px; margin: 0; } .scheda-sim dt { font-weight: 600; } .scheda-sim dd { margin: 0; max-width: 80ch; line-height: 1.5; }
+#passo-box h3, #bot-sim-box h3 { margin: 24px 0 8px; } #bot-sim-box .pannello { margin-top: 24px; } #bot-sim-box .pannello h3 { margin: 0; }
+@media (max-width: 760px) { .scheda-sim { grid-template-columns: 1fr; gap: 2px; } .scheda-sim dd { margin-bottom: 10px; } }
