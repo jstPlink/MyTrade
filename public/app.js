@@ -239,6 +239,7 @@ function contaPartenze() {
 }
 function moduloLancio(s) {
   const gruppi = [['cripto', 'Cripto'], ['azione', 'Azioni, indici e oro']];
+  metti('partenza-box', JSON.stringify(s.partenza), () => !s.partenza || !['programmata', 'saltata'].includes(s.partenza.stato) ? [] : s.partenza.stato === 'saltata' ? [h('p', {}, 'La partenza programmata non è avvenuta. ' + s.partenza.nota)] : [h('p', {}, h('strong', {}, `La gara parte da sola: ${quando(s.partenza.quando)}. `), `Dura ${s.partenza.ore / 24} giorni, su tutti i mercati.`), h('button', { onclick: async () => { if (!confirm('Annullo la partenza programmata?')) return; try { await manda('/api/annulla-partenza', {}); } catch (e) { alert(e.message); } aggiorna(true); } }, 'Annulla la partenza')]);
   metti('scelta-mercati', JSON.stringify(s.mercati.map(m => [m.id, m.nome])), () => gruppi.map(([t, n]) => h('fieldset', {}, h('legend', {}, n), ...s.mercati.filter(m => m.tipo === t).map(m => h('label', { class: 'spunta' }, h('input', { type: 'checkbox', value: m.id, checked: true, 'data-tipo': t, onchange: contaPartenze }), m.nome)))));
   if (!$('mercato-solo').options.length) $('mercato-solo').append(...s.mercati.map(m => h('option', { value: m.id }, m.nome)));
   contaPartenze();

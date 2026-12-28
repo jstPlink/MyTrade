@@ -59,7 +59,7 @@ function conBlocchi(P) { P.mb = ORIZZONTI.map(h => { const b = h / PASSO, nb = M
 function inParallelo(dati, lavori) { return new Promise((ok, male) => { const n = Math.max(1, Math.min(12, os.cpus().length - 4)), r = []; let k = 0, fatti = 0; const w = Array.from({ length: Math.min(n, lavori.length) }, () => new Worker(__filename, { workerData: dati })); const dai = x => { if (k < lavori.length) x.postMessage(lavori[k++]); }; for (const x of w) { x.on('error', male); x.on('message', m => { if (m.errore) { male(new Error(m.errore)); return; } r.push(...m.r); if (++fatti === lavori.length) { w.forEach(y => y.terminate()); ok(r); } else dai(x); }); dai(x); } }); }
 
 async function principale() {
-  const anno = +process.argv[2], casa = process.env.ALLENA_DATI || path.join(__dirname, '../dati/allenamento'), storico = path.join(casa, 'storico'), E = JSON.parse(fs.readFileSync(path.join(casa, 'elementi', anno + '.json'), 'utf8')), gen = +(process.argv[3] || 2);
+  const anno = +process.argv[2], casa = process.env.ALLENA_DATI || path.join(__dirname, '../dati/allenamento'); require('./dati').giaCorso(casa, anno); const storico = path.join(casa, 'storico'), E = JSON.parse(fs.readFileSync(path.join(casa, 'elementi', anno + '.json'), 'utf8')), gen = +(process.argv[3] || 2);
   try { os.setPriority(0, os.constants.priority.PRIORITY_LOW); } catch { /* resta normale */ }
   const D = apri(storico, anno, anno), P = conBlocchi(preparaElementi(D, E)), v = valuta(P, 0, true), dado = casuale(20201228), sposta = (n, min) => Math.floor(min + dado() * (n - 2 * min)), pezzi = (l, n) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
   console.log(`Elementi: ${P.comb.length} combinazioni, ${v.length} test.`);

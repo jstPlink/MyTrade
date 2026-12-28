@@ -1,6 +1,6 @@
 'use strict';
 // Scheda Simulazione: dati storici raccolti e risultati dell'allenamento. Usa $, h, fmt, metti, tabella, manda, quando (app.js).
-const NOMI_FONTI = { binance: 'Prezzi (Binance Vision)', bce: 'Cambio euro-dollaro (BCE)', fng: 'Indice paura/avidità (alternative.me)', hn: 'Titoli di Hacker News', gdelt: 'Titoli dal mondo (GDELT), giorni' };
+const NOMI_FONTI = { binance: 'Prezzi (Binance Vision)', bce: 'Cambio euro-dollaro (BCE)', fng: 'Indice paura/avidità (alternative.me)', hn: 'Titoli di Hacker News', gdelt: 'Titoli dal mondo (GDELT), giorni', leva: 'Costo della leva (Binance Vision), anni', stablecoin: 'Stablecoin (Coin Metrics), anni', rendimento: 'Interessi USA (Tesoro), anni', inflazione: 'Inflazione USA (BLS), anni', fed: 'Riunioni della Fed, anni', borsa: 'Borsa USA (eToro), anni' };
 function archivioVista(a) {
   const oggi = Date.now(), q = a.totale ? a.fatti / a.totale : 0, anni = Object.entries(a.anni), stato = a.fatti === a.totale ? 'Tutto scaricato.' : a.acceso ? 'Scaricamento in corso.' : 'In pausa.';
   return [h('div', { class: 'pannello' }, h('p', {}, h('strong', {}, stato), ` ${fmt(a.fatti, 0)} file su ${fmt(a.totale, 0)}, ${fmt(a.byte / 1e6, 1)} MB.`), h('progress', { max: 1, value: q, 'aria-label': 'Avanzamento dello scaricamento' }),

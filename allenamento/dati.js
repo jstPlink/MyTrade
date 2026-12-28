@@ -7,6 +7,9 @@ const due = n => String(n).padStart(2, '0'), media = v => v.reduce((s, x) => s +
 
 function controlla(anno, permesso) { if (!(anno <= permesso)) throw new Error(`Il ${anno} è chiuso: in questo passo si può leggere solo fino al ${permesso}.`); if (anno > ULTIMO) throw new Error(`Il ${anno} è chiuso: dal ${ULTIMO + 1} serve il via di Plinio.`); }
 
+// Test incrociati ed esperimenti studiano solo anni che le generazioni hanno già corso: il risultato del passo dev'esserci.
+function giaCorso(casa, anno) { controlla(anno, ULTIMO); if (!fs.existsSync(path.join(casa, 'risultati', `passo-${anno - 2019}.json`))) throw new Error(`Il ${anno} è chiuso: prima deve correre con l'allenamento.`); }
+
 // Misure su candele già chiuse. Ogni serie nella posizione i usa solo le candele da 0 a i.
 class Serie {
   constructor(id, candele) { this.id = id; this.t = candele.map(k => k[0]); ['o', 'h', 'l', 'c', 'v'].forEach((n, j) => { this[n] = Float64Array.from(candele, k => k[j + 1]); }); this.memo = new Map(); this.posto = new Map(this.t.map((t, i) => [t, i])); }
@@ -62,4 +65,4 @@ function apri(dir, anno, permesso, soloMercati = MERCATI) {
   const segnali = t => { const g = Math.floor((t - H) / G) * G, s = seg.get(t) || { notizie: { pronto: false }, impara: [] }; return { ...s, indice: indice.get(g) ?? indice.get(g - G) ?? null }; }; // l'indice del giorno vale dall'una di notte
   const memo = new Map(); return { anno, inizio, fine, mercati, eurusd: eur, copertura, segnali: t => { let s = memo.get(t); if (!s) memo.set(t, s = segnali(t)); return s; }, oreNotizie: [...seg.values()].filter(s => s.notizie.pronto).length };
 }
-module.exports = { apri, Serie, MERCATI, NOMI, ULTIMO, H, G, media, sd, controlla };
+module.exports = { apri, Serie, MERCATI, NOMI, ULTIMO, H, G, media, sd, controlla, giaCorso };
