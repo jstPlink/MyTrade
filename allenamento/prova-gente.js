@@ -7,7 +7,7 @@ const CASA = path.join(__dirname, '../dati/allenamento'), VOLTE = 200, { media, 
 function controTutti(vero, caso, forma = x => x) {
   const z = vero.map((_, i) => { const l = caso.map(r => r[i]), m = media(l), s = sd(l) || Infinity; return x => forma((x - m) / s); }), max = caso.map(r => Math.max(...r.map((x, i) => z[i](x)))); return vero.map((v, i) => (1 + max.filter(m => m >= z[i](v)).length) / (1 + max.length));
 }
-const base = () => require(`./gen${GEN}.js`).BOT.filter(b => b.decidi && b.serve !== 'social'), corridori = () => [...base().flatMap(b => Object.keys(REGOLE).map(r => conGente(b, r))), ...SOCIALI];
+const base = () => require(`./gen${GEN}.js`).BOT.filter(b => b.decidi && b.serve !== 'social' && b.id !== 'moneta'), corridori = () => [...base().flatMap(b => Object.keys(REGOLE).map(r => conGente(b, r))), ...SOCIALI];
 const spostamenti = giorni => { let x = 20201228; const c = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648; return Array.from({ length: VOLTE }, () => 15 + Math.floor(c() * (giorni - 30))); };
 const tutto = (casa, anno) => { dati.giaCorso(casa, anno); const D = dati.apri(path.join(casa, 'storico'), anno, anno), g = gente.apri(path.join(casa, 'social'), path.join(casa, 'storico'), anno, anno); D.gente = g; return { D, g }; };
 const breve = r => ({ punteggio: r.punteggio, media: r.media, giri: r.giri, caloMax: r.caloMax, positivi: r.positivi, commissioniPct: r.commissioniPct, vantaggio: r.vantaggio, errore: r.errore, mesi: r.mesi });
