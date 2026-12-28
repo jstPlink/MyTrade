@@ -16,6 +16,12 @@ const sim = { passo: null, dati: new Map(), gen: null, bot: null, fatti: [] };
 const segnoPc = (x, k = 1) => segno(x, y => fmt(y, k)) + '%', MESI_SIM = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const giudizio = (b, d) => b.nonValutabile ? 'non valutabile' : b.id === 'moneta' ? 'va a caso' : b.ris.ferma ? 'opera troppo poco' : b.ris.punteggio <= d.caso.soglia ? 'non batte la fortuna' : b.ris.media > 0 && b.ris.mediana > 0 ? 'cresce e batte la fortuna' : 'batte la fortuna ma non cresce';
 const nomeMs = m => (ultimo && ultimo.mercati.find(x => x.id === m) || { nome: m }).nome;
+const vociLezione = x => [['imparato', 'Cosa ha imparato'], ['cambiato', 'Cosa è cambiato'], ['perche', 'Perché'], ['prova', 'Cosa prova adesso']].filter(([k]) => x[k]).flatMap(([k, t]) => [h('dt', {}, t), h('dd', {}, x[k])]);
+function lezioniVista(l, d) {
+  if (d.giaVisto) return [];
+  if (!l) return [h('h3', {}, `Cosa si impara dal ${d.anno}`), h('p', { class: 'vuoto' }, 'Analisi da fare. Quando è pronta qui trovi, per ogni bot, cosa ha imparato, cosa cambia, perché e cosa proverà. L’anno dopo parte solo quando lo avvii tu.')];
+  return [h('h3', {}, `Cosa si impara dal ${l.anno}: nasce la generazione ${l.gen}`), h('p', { class: 'intro' }, l.nota), h('div', { class: 'lezioni-sim' }, ...l.bot.map(b => h('details', { 'data-chiave': 'lez-' + b.id }, h('summary', {}, h('strong', {}, b.nome), ' ' + (b.cambiato || '')), h('dl', { class: 'scheda-sim' }, ...vociLezione(b)))))];
+}
 function passiVista(fatti) {
   const prossimo = PASSI_SIM.find(([n]) => !fatti.some(f => f.passo === n));
   return [h('div', { class: 'scelte passi-sim', role: 'group', 'aria-label': 'Passi dell’allenamento' }, ...PASSI_SIM.map(([n, a, g]) => { const ok = fatti.some(f => f.passo === n); return h('button', { class: 'scelta', 'data-chiave': 'passo-' + n, 'aria-pressed': String(sim.passo === n), disabled: !ok, onclick: () => { sim.passo = n; sim.gen = sim.bot = null; disegnaSim(); } }, h('strong', {}, a), h('span', {}, g), h('span', {}, ok ? 'finito' : prossimo && prossimo[0] === n ? 'il prossimo' : 'da fare')); })),
@@ -39,7 +45,7 @@ function passoVista(d) {
 function botVista(d, gen, id) {
   const b = d.generazioni.find(g => g.gen === gen)?.bot.find(b => b.id === id); if (!b || !b.ris) return []; const r = b.ris, altre = d.generazioni.map(g => [g.gen, g.bot.find(x => x.id === id)]).filter(([, x]) => x && x.ris);
   const gruppi = (t, o) => tabella([[t], ['Giri', 1], ['In guadagno', 1], ['Media', 1], ['Durata media', 1]], Object.entries(o).sort((x, y) => y[1].n - x[1].n).map(([k, x]) => h('tr', {}, h('td', {}, k), h('td', { class: 'n' }, fmt(x.n, 0)), h('td', { class: 'n' }, fmt(x.vinti / x.n * 100, 0) + '%'), h('td', { class: 'n ' + tono(x.medio) }, segnoPc(x.medio, 2)), h('td', { class: 'n' }, fmt(x.ore, 0) + ' ore'))));
-  return [h('div', { class: 'pannello largo-sim' }, h('h3', {}, `${b.nome}, generazione ${gen}`), h('dl', { class: 'scheda-sim' }, ...b.scheda.voci.flatMap(([t, x]) => [h('dt', {}, t), h('dd', {}, x)]), h('dt', {}, 'Regole della prova'), h('dd', {}, b.scheda.sempre), ...(b.cambi ? [h('dt', {}, 'Cosa è cambiato e perché'), h('dd', {}, b.cambi)] : []))),
+  return [h('div', { class: 'pannello largo-sim' }, h('h3', {}, `${b.nome}, generazione ${gen}`), h('dl', { class: 'scheda-sim' }, ...b.scheda.voci.flatMap(([t, x]) => [h('dt', {}, t), h('dd', {}, x)]), h('dt', {}, 'Regole della prova'), h('dd', {}, b.scheda.sempre), ...(b.cambi ? vociLezione(b.cambi) : []))),
     altre.length > 1 ? tabella([['Stesso anno'], ['Voto', 1], ['Mese medio', 1], ['Calo massimo', 1], ['Giri', 1]], altre.map(([g, x]) => h('tr', {}, h('td', {}, 'Gen. ' + g), h('td', { class: 'n ' + tono(x.ris.punteggio) }, segno(x.ris.punteggio, y => fmt(y, 2))), h('td', { class: 'n ' + tono(x.ris.media) }, segnoPc(x.ris.media, 2)), h('td', { class: 'n' }, '−' + fmt(x.ris.caloMax, 1) + '%'), h('td', { class: 'n' }, fmt(x.ris.giri, 0))))) : null,
     h('h3', {}, 'Mese per mese'), tabella([['Mese'], ...r.mesi.map((_, i) => [MESI_SIM[i], 1])], [h('tr', {}, h('td', {}, b.nome), ...r.mesi.map(x => h('td', { class: 'n ' + tono(x) }, segnoPc(x)))), h('tr', {}, h('td', {}, 'Compra e tieni'), ...d.fermo.mesi.map(x => h('td', { class: 'n ' + tono(x) }, segnoPc(x))))]),
     h('h3', {}, 'Mercato per mercato'), tabella([['Mercato'], ['Bot', 1], ['Compra e tieni', 1], ['Operazioni', 1]], Object.entries(r.perMercato).sort((x, y) => y[1].pct - x[1].pct).map(([k, x]) => h('tr', {}, h('td', {}, nomeMs(k)), h('td', { class: 'n ' + tono(x.pct) }, segnoPc(x.pct)), h('td', { class: 'n ' + tono(x.fermo) }, segnoPc(x.fermo)), h('td', { class: 'n' }, fmt(x.op, 0))))),
@@ -51,7 +57,8 @@ const quandoAnno = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', mo
 async function disegnaSim() {
   const f = sim.fatti.find(x => x.passo === sim.passo); metti('passi-box', JSON.stringify([sim.fatti, sim.passo]), () => passiVista(sim.fatti)); if (!f) return;
   const k = f.passo + '-' + f.quando; if (!sim.dati.has(k)) sim.dati.set(k, await fetch('/api/simulazione?passo=' + f.passo).then(r => r.json())); const d = sim.dati.get(k); if (sim.passo !== f.passo) return;
-  metti('passo-box', k + sim.gen, () => passoVista(d)); metti('bot-sim-box', k + sim.bot, () => sim.bot ? botVista(d, ...sim.bot) : []);
+  const kl = 'lez-' + f.passo + '-' + f.lezioni; if (f.lezioni && !sim.dati.has(kl)) sim.dati.set(kl, await fetch('/api/simulazione?lezioni=' + f.passo).then(r => r.json())); if (sim.passo !== f.passo) return;
+  metti('passo-box', k + sim.gen, () => passoVista(d)); metti('lezioni-box', kl, () => lezioniVista(sim.dati.get(kl), d)); metti('bot-sim-box', k + sim.bot, () => sim.bot ? botVista(d, ...sim.bot) : []);
 }
 async function simulazioneVista() {
   if ($('scheda-simulazione').hidden || document.hidden) return;

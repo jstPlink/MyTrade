@@ -52,10 +52,10 @@ function punteggio(mensili, caloMax, mercati) {
 const caloDi = serie => { let max = 1, c = 0; for (const x of serie) { max = Math.max(max, x); c = Math.max(c, 1 - x / max); } return c * 100; };
 
 // Un bot per un anno intero su tutti i mercati: dodici mesi, media semplice dei mercati aperti in quel mese.
-function anno(bot, par, D, { seme = 0, dettagli = true } = {}) {
+function anno(bot, par, D, { seme = 0, dettagli = true, segui = null } = {}) {
   const ids = Object.keys(D.mercati), mens = [], fermi = [], curva = [], curvaF = [], perM = {}, giri = []; let base = 1, baseF = 1, comm = 0, op = 0, inv = 0, ore = 0, chiuse = 0, prove = 0;
   for (const [da, a] of mesi(D.anno)) {
-    const l = ids.map(id => prova(bot, par, D, id, da, a, seme)).filter(Boolean); if (!l.length) continue;
+    const l = ids.map(id => { if (segui) segui(da, id); return prova(bot, par, D, id, da, a, seme); }).filter(Boolean); if (!l.length) continue;
     const g = Math.round((a - da) / G); for (let k = 0; k < g; k++) { const val = (r, c) => { for (let j = Math.min(k, r[c].length - 1); j >= 0; j--) if (r[c][j] !== undefined) return r[c][j]; return 1; }; curva.push(base * media(l.map(r => val(r, 'giorni')))); curvaF.push(baseF * media(l.map(r => val(r, 'fermi')))); }
     const p = media(l.map(r => r.pct)), f = media(l.map(r => r.fermo)); mens.push(p); fermi.push(f); base *= 1 + p / 100; baseF *= 1 + f / 100;
     for (const r of l) { const m = perM[r.id] ||= { v: 1, f: 1, op: 0 }; m.v *= 1 + r.pct / 100; m.f *= 1 + r.fermo / 100; m.op += r.operazioni; giri.push(...r.giri); comm += r.commissioni; op += r.operazioni; inv += r.investite; ore += r.ore; chiuse += r.chiusa; prove++; }

@@ -11,6 +11,7 @@ const PASSI = [ // gen: generazioni in gara; anno: quello nuovo; l'ultima genera
   { n: 5, anno: 2020, gen: [5], visto: true }, { n: 6, anno: 2021, gen: [5], visto: true },
 ];
 const permessoDi = p => p.visto ? 2023 : p.anno, SEMI = 200, FETTA = 20, RITOCCHI = [.6, .8, 1.25, 1.6], INTERRUTTORI = new Set(['soloInUtile']);
+const { NOMI } = require('./dati'), MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const base = path.join(__dirname, '..'), fileGen = n => path.join(process.env.ALLENA_GEN || __dirname, `gen${n}.js`), sha = f => crypto.createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 const valutabili = g => g.BOT.filter(b => b.decidi);
 
@@ -26,7 +27,7 @@ if (!isMainThread) { // ---------- un aiutante ----------
   const { apri } = require('./dati'), { anno } = require('./simula'), D = apri(workerData.storico, workerData.anno, workerData.permesso), gen = {};
   const G = n => gen[n] ||= require(fileGen(n)), trova = (n, id) => G(n).BOT.find(b => b.id === id);
   parentPort.on('message', c => { try {
-    let r; if (c.tipo === 'bot') { const b = trova(c.gen, c.bot); r = anno(b, b.par, D); }
+    let r; if (c.tipo === 'bot') { const b = trova(c.gen, c.bot); r = anno(b, b.par, D, { segui: (da, id) => parentPort.postMessage({ dove: `${b.nome} gen. ${c.gen}, ${MESI[new Date(da).getUTCMonth()]}, ${NOMI[id] || id}` }) }); }
     if (c.tipo === 'variante') { const b = trova(c.gen, c.bot); r = anno(b, { ...b.par, [c.k]: c.y }, D, { dettagli: false }); }
     if (c.tipo === 'caso') { const b = trova(1, 'moneta'); r = Array.from({ length: FETTA }, (_, i) => { const x = anno(b, b.par, D, { seme: c.da + i + 1, dettagli: false }); return { punteggio: x.punteggio, media: x.media, totale: x.totale }; }); }
     parentPort.postMessage({ id: c.id, r }); } catch (e) { parentPort.postMessage({ id: c.id, errore: e.stack }); } });
@@ -47,11 +48,11 @@ async function manda(nas, file) { const nome = path.basename(file); await new Pr
 function manca(storico, anni, annoNuovo) { const { Archivio } = require('../archivio'), a = new Archivio({ dati: path.dirname(storico) }); return a.lavori().filter(l => anni.includes(l.anno) && l.fonte !== 'hn' && !(l.fonte === 'gdelt' && l.anno !== annoNuovo) && !fs.existsSync(path.join(storico, l.id))); }
 
 // Fa girare i compiti su più processori, lasciandone liberi alcuni e con priorità bassa.
-function esegui(lista, { storico, anno, permesso, aiutanti, fatto, ogni = () => {} }) {
+function esegui(lista, { storico, anno, permesso, aiutanti, fatto, ogni = () => {}, dove = () => {} }) {
   return new Promise((ok, male) => { let k = 0, finiti = 0, info = null; const w = [];
     const fine = e => { for (const x of w) x.terminate(); e ? male(e) : ok(info); }; if (!lista.length) aiutanti = 1;
     for (let i = 0; i < Math.min(aiutanti, Math.max(1, lista.length)); i++) { const x = new Worker(__filename, { workerData: { storico, anno, permesso } }); w.push(x); x.on('error', fine);
-      x.on('message', m => { if (m.errore) return fine(new Error(m.id + ': ' + m.errore)); if (m.pronto) info ||= { copertura: m.copertura, oreNotizie: m.oreNotizie, partenza: Date.now() }; else { fatto(m.id, m.r); finiti++; ogni(finiti, lista.length); if (finiti === lista.length) return fine(); } if (k < lista.length) x.postMessage(lista[k++]); else if (!lista.length) fine(); }); } });
+      x.on('message', m => { if (m.dove) return dove(m.dove); if (m.errore) return fine(new Error(m.id + ': ' + m.errore)); if (m.pronto) info ||= { copertura: m.copertura, oreNotizie: m.oreNotizie, partenza: Date.now() }; else { fatto(m.id, m.r); finiti++; ogni(finiti, lista.length); if (finiti === lista.length) return fine(); } if (k < lista.length) x.postMessage(lista[k++]); else if (!lista.length) fine(); }); } });
 }
 const quantile = (v, q) => { const s = v.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
 // Una dozzina di operazioni vere da guardare a mano: le tre migliori, le tre peggiori e sei prese a intervalli regolari.
@@ -65,7 +66,11 @@ function componi(p, ris, info, extra) {
 
 async function principale() {
   const casa = process.env.ALLENA_DATI || path.join(base, 'dati', 'allenamento'), storico = path.join(casa, 'storico'), ris = path.join(casa, 'risultati'), misura = process.argv.includes('--misura');
-  const p = PASSI.find(p => !fs.existsSync(path.join(ris, `passo-${p.n}.json`))); if (!p) { console.log('Tutti i passi sono finiti. Il 2024 resta chiuso finché Plinio non dà il via.'); return; }
+  const p = PASSI.find(p => !fs.existsSync(path.join(ris, `passo-${p.n}.json`)));
+  if (process.argv.includes('--lezioni')) { // dopo l'analisi: manda alla pagina cosa ha imparato ogni bot e cosa cambia. Non fa correre nulla.
+    const u = PASSI.filter(x => !x.visto && fs.existsSync(path.join(ris, `passo-${x.n}.json`))).pop(), g = u && u.gen[u.gen.length - 1] + 1; if (!u || !fs.existsSync(fileGen(g))) no('Serve prima un anno finito e la generazione nuova.');
+    const f = path.join(ris, `lezioni-${u.n}.json`), x = require(fileGen(g)); scrivi(f, { anno: u.anno, gen: g, nota: x.nota, bot: x.BOT.filter(b => x.cambi[b.id]).map(b => ({ id: b.id, nome: b.nome, ...x.cambi[b.id] })) }); const nas = leggi(path.join(casa, 'nas.json')); if (nas) await manda(nas, f); console.log(`Lezioni del ${u.anno} pubblicate.`); return; }
+  if (!p) { console.log('Tutti i passi sono finiti. Il 2024 resta chiuso finché Plinio non dà il via.'); return; }
   const mancanti = p.gen.filter(n => !fs.existsSync(fileGen(n)));
   if (mancanti.length) { const u = PASSI[p.n - 2]; console.log(`Il ${u.anno} è finito. Adesso va analizzato e va scritta la generazione ${mancanti[0]}: chiedi a Claude di farlo, poi riapri questo file per ${p.visto ? 'la prova finale' : 'il ' + p.anno}.`); return; }
   console.log(`Passo ${p.n} di ${PASSI.length}: ${p.visto ? `prova finale sul ${p.anno}, anno già visto` : `anno ${p.anno}, mai visto dalla generazione ${p.gen[p.gen.length - 1]}`}.`);
@@ -86,7 +91,7 @@ async function principale() {
     const peso = l => l.reduce((s, c) => s + (c.tipo === 'caso' ? FETTA : 1), 0), un = resto / peso(campione); console.log(`Misura con ${aiutanti} processori su ${os.cpus().length}: caricamento ${tempo(avvio)}, poi ${un.toFixed(2)} secondi per ogni bot su un anno intero.`);
     for (const x of PASSI.slice(p.n - 1)) console.log(`  Passo ${x.n} (${x.anno}${x.visto ? ', già visto' : ''}): circa ${tempo(avvio + un * peso(compiti({ ...x, gen: x.gen.map(() => p.gen[0]) }).filter((c, i, l) => l.indexOf(c) === i)))}`); return; }
   const fatti = {}; for (const c of lista) { const r = leggi(path.join(dir, c.id + '.json')); if (r) fatti[c.id] = r; } const restano = lista.filter(c => !fatti[c.id]), t0 = Date.now(); if (Object.keys(fatti).length) console.log(`Riprendo: ${Object.keys(fatti).length} pezzi già pronti.`);
-  let detto = 0; const info = await esegui(restano, { ...opz, fatto: (id, r) => { fatti[id] = r; scrivi(path.join(dir, id + '.json'), r); }, ogni: (n, tot) => { if (Date.now() - detto < 1000 && n < tot) return; detto = Date.now(); process.stdout.write(`\r  ${Math.round((lista.length - tot + n) / lista.length * 100)}% fatto, mancano circa ${tempo((Date.now() - t0) / n * (tot - n) / 1000)}          `); } });
+  let detto = 0, quota = '0% fatto', sta = ''; const riga = forza => { if (!forza && Date.now() - detto < 150) return; detto = Date.now(); process.stdout.write('\r  ' + `${quota}${sta ? ' · ' + sta : ''}`.slice(0, 100).padEnd(100)); }; const info = await esegui(restano, { ...opz, fatto: (id, r) => { fatti[id] = r; scrivi(path.join(dir, id + '.json'), r); }, dove: x => { sta = x; riga(); }, ogni: (n, tot) => { quota = `${Math.round((lista.length - tot + n) / lista.length * 100)}% fatto${n < tot ? `, mancano circa ${tempo((Date.now() - t0) / n * (tot - n) / 1000)}` : ''}`; if (n === tot) sta = ''; riga(n === tot); } });
   console.log(''); const out = componi(p, fatti, info, { notizieMancanti: news.length, durataSec: Math.round((Date.now() - t0) / 1000), aiutanti });
   // L'analisi per scrivere la generazione dopo: resta sul portatile, con tutte le operazioni e le varianti provate.
   if (!p.visto) { const n = p.gen[p.gen.length - 1], analisi = {}; for (const c of lista) if (c.gen === n) { const a = analisi[c.bot] ||= { varianti: [] }; if (c.tipo === 'bot') a.base = fatti[c.id]; else { const r = fatti[c.id]; a.varianti.push({ k: c.k, y: c.y, punteggio: r.punteggio, media: r.media, giri: r.giri, caloMax: r.caloMax }); } } scrivi(path.join(casa, 'analisi', `passo-${p.n}.json`), analisi); }
