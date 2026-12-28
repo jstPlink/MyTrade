@@ -122,4 +122,4 @@ class Archivio {
     return this.vista();
   }
 }
-module.exports = { Archivio, apriZip, COPPIE, LIBERO_FINO, PRIMO };
+module.exports = { apriZip, Archivio, apriZip, COPPIE, LIBERO_FINO, PRIMO };

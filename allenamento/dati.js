@@ -60,6 +60,6 @@ function apri(dir, anno, permesso, soloMercati = MERCATI) {
   const indice = new Map(); for (const y of anni) { const d = leggi(dir, y, 'fng.json'); if (d) for (const [g, v] of d.giorni) indice.set(g, v); }
   const btc = mercati.BTC, seg = btc ? notizie(dir, anni, btc, inizio, fine) : new Map();
   const segnali = t => { const g = Math.floor((t - H) / G) * G, s = seg.get(t) || { notizie: { pronto: false }, impara: [] }; return { ...s, indice: indice.get(g) ?? indice.get(g - G) ?? null }; }; // l'indice del giorno vale dall'una di notte
-  const memo = new Map(); return { anno, inizio, fine, mercati, copertura, segnali: t => { let s = memo.get(t); if (!s) memo.set(t, s = segnali(t)); return s; }, oreNotizie: [...seg.values()].filter(s => s.notizie.pronto).length };
+  const memo = new Map(); return { anno, inizio, fine, mercati, eurusd: eur, copertura, segnali: t => { let s = memo.get(t); if (!s) memo.set(t, s = segnali(t)); return s; }, oreNotizie: [...seg.values()].filter(s => s.notizie.pronto).length };
 }
 module.exports = { apri, Serie, MERCATI, NOMI, ULTIMO, H, G, media, sd, controlla };

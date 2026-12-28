@@ -12,21 +12,22 @@ const regime = (s, i) => { if (i < 168) return 'fermo'; const v = s.c[i] / s.c[i
 const mesi = anno => Array.from({ length: 12 }, (_, m) => [Date.UTC(anno, m, 1), Date.UTC(anno, m + 1, 1)]);
 
 // Una prova: un bot, un mercato, un mese.
-function prova(bot, par, D, id, da, a, seme = 0) {
+function prova(bot, par, D, id, da, a, seme = 0, { senzaLimite = false, vedi = null } = {}) {
   const s = D.mercati[id]; if (!s) return null; let i0 = s.posto.get(da); for (let t = da; i0 === undefined && t < da + 48 * H; t += H) i0 = s.posto.get(t); if (i0 === undefined || i0 < RINCORSA) return null; // mercato non ancora nato o troppo giovane
   const M = conti(), costi = M.costi('cripto'), meta = META[id] ?? .001, p = { budget: BUDGET, euro: BUDGET, btc: 0, costoCarico: 0, costi, operazioni: [], sbloccate: null };
   const quota = x => ({ ultimo: x, bid: x * (1 - meta), ask: x * (1 + meta) }), guida = D.mercati.BTC;
   const btcFermo = BUDGET / (1 + costi.f) / (quota(s.o[i0]).ask * (1 + costi.s)), giorni = [], fermi = [], giri = [], memoria = {}; let picco = BUDGET, calo = 0, chiusa = null, aperto = null, investite = 0, ore = 0, errori = 0, ultimoValore = BUDGET;
   const segna = (tipo, chiave, t, i, motivo) => { const o = p.operazioni[p.operazioni.length - 1];
     if (tipo === 'compra') { if (!aperto) aperto = { da: t, prezzo: o.prezzo, regime: regime(s, i), alto: 0, basso: 0, speso: 0, motivo }; aperto.speso += o.euro; }
-    else { const g = o.guadagno / (o.euro - o.guadagno); giri.push({ mercato: id, da: aperto.da, a: t, entra: aperto.prezzo, esce: o.prezzo, regime: aperto.regime, pct: g * 100, euro: o.guadagno, alto: aperto.alto * 100, basso: aperto.basso * 100, uscita: chiave, perche: aperto.motivo, fine: motivo }); if (!(p.btc > 0)) aperto = null; } };
+    else { const g = o.guadagno / (o.euro - o.guadagno); giri.push({ mercato: id, speso: o.euro - o.guadagno, da: aperto.da, a: t, entra: aperto.prezzo, esce: o.prezzo, regime: aperto.regime, pct: g * 100, euro: o.guadagno, alto: aperto.alto * 100, basso: aperto.basso * 100, uscita: chiave, perche: aperto.motivo, fine: motivo }); if (!(p.btc > 0)) aperto = null; } };
   let i = i0; for (; i < s.t.length && s.t[i] < a; i++) {
     const t = s.t[i], px = quota(s.o[i]), k = i - 1; M.adessoT = t; ore++;
     const v = M.valore(p, p.euro, p.btc, px.bid); ultimoValore = v; picco = Math.max(picco, v); calo = Math.max(calo, 1 - v / picco);
     const g = Math.floor((t - da) / G); giorni[g] = v / BUDGET; fermi[g] = M.valore(p, 0, btcFermo, px.bid) / BUDGET;
     if (chiusa) continue;
     if (aperto) { const n = px.bid * (1 - costi.s) * (1 - costi.f) / (p.costoCarico / p.btc) - 1; aperto.alto = Math.max(aperto.alto, n); aperto.basso = Math.min(aperto.basso, n); investite++; }
-    if ((1 - v / BUDGET) * 100 >= PERDITA_MAX) { if (p.btc > 0) { M.vendi(p, p.btc, px, 'Perso il 10%: chiudo.', { finale: true }); segna('vendi', 'limite 10%', t, k, 'Perdita massima della prova raggiunta.'); } chiusa = t; continue; }
+    if (vedi && i > i0) vedi(s.t[k], p.btc > 0); // posizione tenuta durante l'ora k, dopo l'eventuale ordine
+    if (!senzaLimite && (1 - v / BUDGET) * 100 >= PERDITA_MAX) { if (p.btc > 0) { M.vendi(p, p.btc, px, 'Perso il 10%: chiudo.', { finale: true }); segna('vendi', 'limite 10%', t, k, 'Perdita massima della prova raggiunta.'); } chiusa = t; continue; }
     if (t - s.t[k] > 6 * H) continue; // appena finito un buco nei prezzi: aspetto una candela nuova
     const noto = quota(s.c[k]), x = D.segnali(t), m = { prezzo: noto.ultimo, bid: noto.bid, ask: noto.ask, euro: M.disponibile(p), btc: p.btc, budget: BUDGET, pareggio: p.btc > 0 ? p.costoCarico / p.btc / ((1 - costi.s) * (1 - costi.f)) : null, costoGiro: 2 * (costi.f + costi.s), ora: t, inizio: da, fine: a, memoria, seme, mercato: id, notizie: x.notizie, impara: x.impara, indice: x.indice, s, i: k, guida, ig: guida ? guida.posto.get(s.t[k]) : undefined };
     const d = bot.decidi(m, par); if (!d || d.azione === 'aspetta') continue;

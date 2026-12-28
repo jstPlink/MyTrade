@@ -1,0 +1,33 @@
+'use strict';
+// Un portafoglio solo che lavora su tutti i mercati: sceglie dove comprare, quanto e quando, con sole informazioni passate.
+// Stesse regole delle altre prove: un mese, 500 € finti, chiusura se perde il 10%, ordine al primo prezzo dell'ora dopo, conti del motore vero.
+const S = require('./simula'), { H, G, media, sd } = require('./dati'), MINIMO = 10; // ordine minimo realistico, in euro
+function mese(v, D, da, a, budget) {
+  const M = S.conti(), c = M.costi('cripto'), pos = {}, mem = {}, giri = [], giorni = []; let cassa = budget, valore = budget, chiusa = false, comm = 0, op = 0, investite = 0, ore = 0;
+  const vivi = Object.keys(D.mercati).filter(id => { const s = D.mercati[id], i = s.posto.get(da) ?? s.posto.get(da + H); return i !== undefined && i >= 720; }), px = (id, x) => { const m = S.META[id] ?? .001; return { ultimo: x, bid: x * (1 - m), ask: x * (1 + m) }; };
+  const prezzo = (id, t) => { const s = D.mercati[id], i = s.posto.get(t); return i === undefined ? null : s.o[i]; }, netto = (p, bid) => p.p.btc * bid * (1 - c.s) * (1 - c.f);
+  const compra = (id, euro, t, motivo) => { const x = prezzo(id, t); euro = Math.min(euro, cassa); if (pos[id] || x === null || !(euro >= MINIMO)) return null; const p = { budget: euro, euro, btc: 0, costoCarico: 0, costi: c, operazioni: [], sbloccate: null }; M.adessoT = t; if (!M.compra(p, euro, px(id, x), motivo)) return null; const o = p.operazioni[0]; cassa -= euro - p.euro; comm += o.commissione; op++; pos[id] = { p, da: t, speso: euro - p.euro, entra: o.prezzo, motivo, ultimo: x, regime: S.regime(D.mercati[id], D.mercati[id].posto.get(t) - 1) }; return o; };
+  const vendi = (id, x, t, chiave, motivo) => { const q = pos[id], p = q.p; p.euro = 0; M.adessoT = t; if (!M.vendi(p, p.btc, px(id, x), motivo, { finale: true })) return false; const o = p.operazioni[p.operazioni.length - 1]; cassa += p.euro; comm += o.commissione; op++; giri.push({ mercato: id, speso: q.speso, da: q.da, a: t, entra: q.entra, esce: o.prezzo, regime: q.regime, pct: (p.euro / q.speso - 1) * 100, euro: p.euro - q.speso, alto: 0, basso: 0, uscita: chiave, perche: q.motivo, fine: motivo }); delete pos[id]; return true; };
+  for (let t = da; t < a; t += H) {
+    for (const id of Object.keys(pos)) pos[id].ultimo = prezzo(id, t) ?? pos[id].ultimo; ore++; const inv = Object.entries(pos).reduce((s, [id, q]) => s + netto(q, px(id, q.ultimo).bid), 0); valore = cassa + inv; investite += inv / valore; giorni[Math.floor((t - da) / G)] = valore / budget;
+    if (chiusa) continue; if (valore <= budget * (1 - S.PERDITA_MAX / 100)) { for (const id of Object.keys(pos)) vendi(id, pos[id].ultimo, t, 'limite 10%', 'Perdita massima della prova raggiunta.'); chiusa = true; continue; }
+    v.decidi({ t, da, D, vivi: vivi.filter(id => D.mercati[id].posto.has(t) && D.mercati[id].posto.has(t - H)), pos, valore, cassa: () => cassa, mem, costoGiro: 2 * (c.f + c.s), costi: c, px, i: id => D.mercati[id].posto.get(t - H), s: id => D.mercati[id], compra: (id, e, m) => compra(id, e, t, m), vendi: (id, k, m) => prezzo(id, t) === null ? false : vendi(id, prezzo(id, t), t, k, m) });
+  }
+  for (const id of Object.keys(pos)) { const s = D.mercati[id]; let i; for (let t = a - H; i === undefined; t -= H) i = s.posto.get(t); vendi(id, s.c[i], a, 'fine mese', 'La prova del mese è finita.'); } giorni[giorni.length - 1] = cassa / budget;
+  return { pct: (cassa / budget - 1) * 100, giorni, giri, comm, op, chiusa, investito: investite / ore, vivi };
+}
+function anno(v, D, { budget = 500 } = {}) {
+  const mens = [], curva = [], giri = [], perM = {}; let base = 1, comm = 0, op = 0, chiuse = 0, inv = 0;
+  for (const [da, a] of S.mesi(D.anno)) { const r = mese(v, D, da, a, budget); mens.push(r.pct); for (const x of r.giorni) curva.push(base * x); base *= 1 + r.pct / 100; giri.push(...r.giri); comm += r.comm / budget; op += r.op; chiuse += r.chiusa; inv += r.investito; for (const g of r.giri) { const m = perM[g.mercato] ||= { pct: 0, op: 0 }; m.pct += g.euro / budget * 100; m.op += 2; } }
+  let max = 1, calo = 0; for (const x of curva) { max = Math.max(max, x); calo = Math.max(calo, 1 - x / max); } const q = Object.values(perM).map(m => m.pct);
+  return { mesi: mens, media: media(mens), mediana: S.mediana(mens), senzaMigliore: (mens.reduce((s, x) => s + x, 0) - Math.max(...mens)) / 11, variabilita: sd(mens), positivi: mens.filter(x => x > .001).length, negativi: mens.filter(x => x < -.001).length, caloMax: calo * 100, totale: (base - 1) * 100, mercatiPositivi: q.filter(x => x > .001).length, mercati: q.length, punteggio: S.punteggio(mens, calo * 100, q), operazioni: op, giri: giri.length, vinti: giri.filter(g => g.pct > 0).length, medioGiro: giri.length ? media(giri.map(g => g.pct)) : 0, commissioniPct: comm / 12 * 100, investito: inv / 12 * 100, chiuse, prove: 12, ferma: giri.length < 6, perMercato: perM, ...S.allaPari(giri, D), elencoGiri: giri };
+}
+// Gemelli a caso: stessi importi, stesse durate, stesso mese, ma ora d'acquisto (e, per chi sceglie i mercati, anche il mercato) estratti a sorte. Costi compresi.
+// pesi: quota dei soldi di ogni giro sul totale. Restituisce quante volte su cento il caso ha fatto almeno altrettanto bene.
+function gemelli(giri, D, mediaVera, { quota, scegliMercato, volte = 2000, seme = 7 }) {
+  let r = seme; const dado = () => { r = r + 0x6D2B79F5 | 0; let t = Math.imul(r ^ r >>> 15, 1 | r); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, c = S.conti().costi('cripto'), ids = Object.keys(D.mercati);
+  const x = giri.map(g => { const d = new Date(g.da), da = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), a = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1), n = Math.max(1, Math.round((g.a - g.da) / H)); return { q: quota(g), da, n, spazio: Math.max(1, (a - da) / H - n + 1), m: scegliMercato ? ids.filter(id => (D.mercati[id].posto.get(da) ?? -1) >= 720) : [g.mercato] }; });
+  const medie = Array.from({ length: volte }, () => { let s = 0; for (const g of x) { let v = null; for (let k = 0; k < 20 && v === null; k++) { const id = g.m[Math.floor(dado() * g.m.length)], m = D.mercati[id], t = g.da + Math.floor(dado() * g.spazio) * H, i = m.posto.get(t), j = m.posto.get(t + (g.n - 1) * H); if (i !== undefined && j !== undefined) { const h = S.META[id] ?? .001; v = m.c[j] * (1 - h) * (1 - c.s) * (1 - c.f) / (m.o[i] * (1 + h) * (1 + c.s) * (1 + c.f)) - 1; } } s += g.q * (v ?? 0) * 100; } return s / 12; }).sort((a, b) => a - b);
+  return { media: media(medie), alto: medie[Math.floor(volte * .95)], prob: (medie.filter(y => y >= mediaVera).length + 1) / (volte + 1) };
+}
+module.exports = { anno, mese, gemelli, MINIMO };
