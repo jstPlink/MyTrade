@@ -1,0 +1,13 @@
+dati
+diario
+segreti
+backup
+test
+strumenti
+.env*
+*.env*
+*.copia
+.git*
+*.bat
+*.ps1
+*.md

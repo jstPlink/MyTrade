@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyTrade</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/stile.css">
+<style>
+  .entra { max-width: 380px; margin: 14vh auto 0; padding: 0 24px; }
+  .entra form { background: var(--carta); padding: 28px 24px; margin-top: 20px; display: grid; gap: 12px; }
+  .entra input { width: 100%; font: inherit; font-size: 18px; padding: 12px; color: var(--testo); background: var(--pista); border: 1px solid var(--riga); border-radius: 4px; }
+  .entra button { padding: 12px; } .entra #esito { color: var(--giu); min-height: 1.5em; }
+</style>
+</head>
+<body>
+<main class="entra">
+  <h1>MyTrade</h1>
+  <form id="modulo">
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required autofocus>
+    <button type="submit">Entra</button>
+    <p id="esito" role="alert"></p>
+  </form>
+</main>
+<script>
+'use strict';
+const esito = document.getElementById('esito'), campo = document.getElementById('password'), bottone = document.querySelector('button');
+// Arrivando da un link di un altro sito il browser non manda subito la sessione: se c'è già, si entra senza chiedere nulla.
+fetch('/api/sessione').then(r => { if (r.ok) location.reload(); }).catch(() => {});
+document.getElementById('modulo').addEventListener('submit', async e => {
+  e.preventDefault(); bottone.disabled = true; esito.textContent = '';
+  try {
+    const r = await fetch('/api/entra', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: campo.value }) });
+    if (r.ok) return location.reload();
+    esito.textContent = (await r.json()).errore; campo.select();
+  } catch { esito.textContent = 'MyTrade non risponde. Riprova tra poco.'; }
+  bottone.disabled = false;
+});
+</script>
+</body>
+</html>

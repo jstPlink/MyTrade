@@ -1,0 +1,12 @@
+{
+  "budgetEuro": 500,
+  "durataOre": 48,
+  "commissionePct": 0.8,
+  "scivolamentoPct": 0.02,
+  "porta": 8765,
+  "perditaMaxPct": 10,
+  "gemini": {
+    "ogniMinuti": 30,
+    "domandeAlGiorno": 48
+  }
+}

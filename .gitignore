@@ -1,0 +1,12 @@
+# Mai su GitHub: password, chiavi e risultati
+.env
+.env.*
+*.env
+!.env.example
+*.copia
+*.key
+segreti/
+dati/
+diario/
+backup/
+node_modules/

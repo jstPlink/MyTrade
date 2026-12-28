@@ -1,0 +1,30 @@
+# MyTrade su NAS: scarica l'immagine già pronta da GitHub. Avvio e aggiornamento: docker compose pull && docker compose up -d
+# La password si scrive nel file .env (vedi LEGGIMI-NAS.md). Senza password il server non parte.
+name: mytrade
+
+services:
+  mytrade:
+    image: ${IMMAGINE:-ghcr.io/jstplink/mytrade:latest}
+    container_name: mytrade
+    restart: unless-stopped
+    init: true
+    # root di default così scrive sempre nelle cartelle del NAS; se vuoi un utente normale metti PUID e PGID nel file .env
+    user: "${PUID:-0}:${PGID:-0}"
+    ports:
+      - "${PORTA:-8765}:8765"
+    environment:
+      TZ: Europe/Rome
+      BOT_HOST: 0.0.0.0
+      BOT_PORTA: "8765"
+      BOT_NOBROWSER: "1"
+      BOT_PASSWORD: ${BOT_PASSWORD:?Scrivi BOT_PASSWORD nel file .env}
+      BOT_CHIAVI_ENV: /segreti/chiavi.env
+      # Chiavi facoltative, dal file .env
+      ETORO_API_KEY: ${ETORO_API_KEY:-}
+      ETORO_USER_KEY: ${ETORO_USER_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODELLO: ${GEMINI_MODELLO:-}
+    volumes:
+      - ./dati:/app/dati
+      - ./diario:/app/diario
+      - ./segreti:/segreti
