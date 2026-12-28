@@ -10,7 +10,7 @@ avvia('Archivio', async () => {
   const chiedi = async u => { viste.push(u);
     if (/klines/.test(u)) { const [, c, y, m] = u.match(/klines\/(\w+)\/1h\/\w+-1h-(\d+)-(\d+)/); if (c === 'SOLUSDT') return risp('', 404); const t = Date.UTC(+y, m - 1, 1), n = (Date.UTC(+y, +m, 1) - t) / H, z = zip(Array.from({ length: n }, (_, i) => i === 5 ? '' : `${t + i * H},1,2,0.5,1.5,10,x`).filter(Boolean).join('\n'));
       if (!/CHECKSUM/.test(u)) return risp(z); return risp((c === 'ADAUSDT' && rotto-- > 0 ? 'sbagliato' : crypto.createHash('sha256').update(z).digest('hex')) + '  a.zip'); }
-    if (/gdelt/.test(u)) { if (limita-- > 0) return risp('Please limit requests', 429); const s = u.match(/startdatetime=(\d{8})/)[1]; return risp({ timeline: [{ data: [{ date: s + 'T000000Z', value: /tone/.test(u) ? -1.5 : 40, norm: 9000 }] }] }); }
+    if (/gdelt/.test(u)) { if (limita-- > 0) return risp('troppo', 429); const m = +u.match(/(\d\d)00\.gal/)[1]; if (m === 5) return risp('', 404); return risp(zlib.gzipSync([{ title: 'Bitcoin crash SEGRETO', lang: 'en' }, { title: 'Bitcoin crash SEGRETO', lang: 'en' }, { title: 'Weather', lang: 'en' }, { title: 'Bitcoin rally ' + u, lang: 'zh' }].map(x => JSON.stringify(x)).join('\n'))); }
     if (/hn\./.test(u)) return risp({ nbHits: 1, hits: [{ objectID: '1', title: 'Bitcoin crash SEGRETO', created_at_i: Date.UTC(2020, 0, 5) / 1000 }] });
     if (/fng/.test(u)) return risp({ data: [{ timestamp: String(Date.UTC(2020, 0, 1) / 1000), value: '37' }, { timestamp: String(Date.UTC(2019, 0, 1) / 1000), value: '10' }] });
     return risp('KEY,TIME_PERIOD,OBS_VALUE\nx,2020-01-02,1.12\n'); };
@@ -19,7 +19,7 @@ avvia('Archivio', async () => {
   const vero = global.setTimeout; global.setTimeout = (f, ms, ...x) => vero(f, Math.min(ms, 1), ...x); // le attese lunghe passano subito
   try { a.accendi(); while (a.gira) await new Promise(r => vero(r, 5)); } finally { global.setTimeout = vero; }
   const v = a.vista(); assert.equal(v.fatti, v.totale); assert.deepEqual(v.errori, {}); assert.equal(rotto <= 0, true); assert(!a.lavori().some(l => l.anno > 2021)); assert.equal(new Set(a.lavori().map(l => l.id)).size, v.totale);
-  assert.equal(v.anni[2020].prezzi.BTC.buchi, 12, 'un buco al mese dichiarato'); assert.equal(v.anni[2020].prezzi.SOL.ore, 0); assert.equal(v.anni[2020].indiceGiorni, 1); assert(v.anni[2020].notizieOre >= 9);
+  assert.equal(v.anni[2020].prezzi.BTC.buchi, 12, 'un buco al mese dichiarato'); assert.equal(v.anni[2020].prezzi.SOL.ore, 0); assert.equal(v.anni[2020].indiceGiorni, 1); assert.equal(v.anni[2020].notizieOre, 366 * 24); { const g = JSON.parse(fs.readFileSync(path.join(a.dir, '2020/gdelt-0101.json'))).ore, o = Object.values(g); assert.equal(o.reduce((s, x) => s + x[0], 0), 1, 'lo stesso titolo conta una volta, le altre lingue no'); assert.equal(o[0][1], 16); assert(o.some(x => x[2] < 0)); }
   const testi = fs.readdirSync(a.dir, { recursive: true }).filter(f => f.endsWith('.json')).map(f => fs.readFileSync(path.join(a.dir, f), 'utf8')).join(); assert(!/SEGRETO/.test(testi), 'nessun testo salvato');
   const n = viste.length; await a.parti(); assert.equal(viste.length, n, 'quello che c’è non si riscarica'); fs.rmSync(path.join(a.dir, '2020/prezzi-BTC-01.json')); await a.parti(); assert.equal(viste.length, n + 2); assert(Object.keys(COPPIE).length === 11);
   const tutti = new Archivio({ dati, ora: () => Date.UTC(2026, 11, 28) }).lavori(), primoChiuso = tutti.findIndex(l => l.anno > 2023); assert(tutti.slice(primoChiuso).every(l => l.anno > 2023), 'prima gli anni di allenamento');

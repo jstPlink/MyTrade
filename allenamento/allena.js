@@ -75,7 +75,7 @@ async function principale() {
   if (manca(storico, anni, p.anno).length && nas) { console.log('Prendo i dati dal NAS…'); try { await porta(nas, casa, anni); } catch (e) { console.log('Il NAS non risponde: ' + String(e.message).trim().split('\n').pop()); } }
   const m = manca(storico, anni, p.anno), prezzi = m.filter(l => l.fonte !== 'gdelt'), news = m.filter(l => l.fonte === 'gdelt');
   if (prezzi.length) no(`Mancano ancora ${prezzi.length} file di prezzi o indici: lo scaricamento sul NAS non è finito. Riprova più tardi.`);
-  if (news.length && !misura && !process.argv.includes('--senza-notizie')) no(`Mancano ancora ${news.length} settimane di notizie del ${p.anno}: lo scaricamento sul NAS non è finito. Riprova più tardi.`);
+  if (news.length && !misura && !process.argv.includes('--senza-notizie')) no(`Mancano ancora ${news.length} giorni di notizie del ${p.anno}: lo scaricamento sul NAS non è finito. Riprova più tardi.`);
   const aiutanti = Math.max(1, Math.min(12, os.cpus().length - 4)); try { os.setPriority(0, os.constants.priority.PRIORITY_LOW); } catch { /* resta normale */ }
   const dir = path.join(casa, 'lavoro', `passo-${p.n}-${crypto.createHash('sha256').update([...p.gen.map(n => sha(fileGen(n))), ...['bot', 'simula', 'dati'].map(f => sha(path.join(__dirname, f + '.js')))].join()).digest('hex').slice(0, 12)}`), opz = { storico, anno: p.anno, permesso: permessoDi(p), aiutanti };
   // Le generazioni vecchie devono comportarsi esattamente come quando sono state provate, anche se il codice comune è cresciuto.

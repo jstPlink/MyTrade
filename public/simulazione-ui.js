@@ -1,6 +1,6 @@
 'use strict';
 // Scheda Simulazione: dati storici raccolti e risultati dell'allenamento. Usa $, h, fmt, metti, tabella, manda, quando (app.js).
-const NOMI_FONTI = { binance: 'Prezzi (Binance Vision)', bce: 'Cambio euro-dollaro (BCE)', fng: 'Indice paura/avidità (alternative.me)', hn: 'Titoli di Hacker News', gdelt: 'Notizie dal mondo (GDELT)' };
+const NOMI_FONTI = { binance: 'Prezzi (Binance Vision)', bce: 'Cambio euro-dollaro (BCE)', fng: 'Indice paura/avidità (alternative.me)', hn: 'Titoli di Hacker News', gdelt: 'Titoli dal mondo (GDELT), giorni' };
 function archivioVista(a) {
   const oggi = Date.now(), q = a.totale ? a.fatti / a.totale : 0, anni = Object.entries(a.anni), stato = a.fatti === a.totale ? 'Tutto scaricato.' : a.acceso ? 'Scaricamento in corso.' : 'In pausa.';
   return [h('div', { class: 'pannello' }, h('p', {}, h('strong', {}, stato), ` ${fmt(a.fatti, 0)} file su ${fmt(a.totale, 0)}, ${fmt(a.byte / 1e6, 1)} MB.`), h('progress', { max: 1, value: q, 'aria-label': 'Avanzamento dello scaricamento' }),
@@ -25,7 +25,7 @@ function passoVista(d) {
   const gens = d.generazioni.map(g => g.gen), nuova = gens[gens.length - 1], gen = sim.gen || 'tutte', righe = d.generazioni.flatMap(g => g.bot.filter(b => b.ris).map(b => ({ ...b, gen: g.gen }))).filter(b => gen === 'tutte' || b.gen === gen).sort((a, b) => a.ris.ferma - b.ris.ferma || b.ris.punteggio - a.ris.punteggio), escluse = d.generazioni[d.generazioni.length - 1].bot.filter(b => b.nonValutabile);
   const perGen = d.generazioni.map(g => { const l = g.bot.filter(b => b.ris && b.id !== 'moneta'), md = k => l.reduce((s, b) => s + b.ris[k], 0) / l.length; return { gen: g.gen, nota: g.nota, n: l.length, p: md('punteggio'), m: md('media'), c: md('caloMax'), ok: l.filter(b => /^cresce/.test(giudizio(b, d))).length }; });
   return [d.giaVisto ? h('div', { class: 'in-breve' }, h('strong', {}, 'Anno già visto. '), 'Questi bot sono stati migliorati anche guardando il ' + d.anno + ': il risultato è di controllo e non dimostra che funzionino.') : null,
-    d.notizieMancanti ? h('p', { class: 'avviso-piccolo' }, `Mancavano ${d.notizieMancanti} settimane di notizie.`) : null,
+    d.notizieMancanti ? h('p', { class: 'avviso-piccolo' }, `Mancavano ${d.notizieMancanti} giorni di notizie.`) : null,
     h('h3', {}, `Le generazioni sul ${d.anno}`),
     tabella([['Generazione'], ['Voto medio', 1], ['Guadagno medio al mese', 1], ['Calo massimo medio', 1], ['Crescono e battono la fortuna', 1]], [...perGen.map(g => h('tr', {}, h('td', {}, h('strong', {}, 'Gen. ' + g.gen), h('span', { class: 'tenue' }, g.gen === nuova && !d.giaVisto ? 'non aveva mai visto questo anno' : d.giaVisto ? 'anno già visto' : 'congelata, per confronto')), h('td', { class: 'n ' + tono(g.p) }, segno(g.p, x => fmt(x, 2))), h('td', { class: 'n ' + tono(g.m) }, segnoPc(g.m, 2)), h('td', { class: 'n' }, '−' + fmt(g.c, 1) + '%'), h('td', { class: 'n' }, `${g.ok} su ${g.n}`))),
       h('tr', {}, h('td', {}, 'Compra e tieni'), h('td', { class: 'n ' + tono(d.fermo.punteggio) }, segno(d.fermo.punteggio, x => fmt(x, 2))), h('td', { class: 'n ' + tono(d.fermo.media) }, segnoPc(d.fermo.media, 2)), h('td', { class: 'n' }, '−' + fmt(d.fermo.caloMax, 1) + '%'), h('td', { class: 'n' }, 'confronto')),

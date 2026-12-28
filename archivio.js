@@ -7,8 +7,9 @@ const { tono, temi } = require('./tono');
 const H = 3600_000, G = 24 * H, PRIMO = 2020, LIBERO_FINO = 2023, SPAZIO_MIN = 2e9;
 // Binance Vision, uso personale non commerciale (CC BY-NC-SA 4.0). Prezzi in USDT, convertiti in euro da chi li legge.
 const COPPIE = { BTC: 'BTCUSDT', ETH: 'ETHUSDT', SOL: 'SOLUSDT', XRP: 'XRPUSDT', ADA: 'ADAUSDT', LTC: 'LTCUSDT', LINK: 'LINKUSDT', DOGE: 'DOGEUSDT', ZEC: 'ZECUSDT', NEAR: 'NEARUSDT', EUR: 'EURUSDT' };
-const HOST = { binance: 'https://data.binance.vision', gdelt: 'https://api.gdeltproject.org', hn: 'https://hn.algolia.com', fng: 'https://api.alternative.me', bce: 'https://data-api.ecb.europa.eu' };
-const PAUSA = { binance: 400, gdelt: 15_000, hn: 3000, fng: 3000, bce: 3000 };
+const HOST = { binance: 'https://data.binance.vision', gdelt: 'https://data.gdeltproject.org', hn: 'https://hn.algolia.com', fng: 'https://api.alternative.me', bce: 'https://data-api.ecb.europa.eu' };
+const PAUSA = { binance: 400, gdelt: 1000, hn: 3000, fng: 3000, bce: 3000 };
+const CRIPTO = /\b(bitcoins?|btc|crypto\w*|ethereum|criptovalut\w*|cripto)\b/i;
 const due = n => String(n).padStart(2, '0'), attendi = ms => new Promise(r => setTimeout(r, ms));
 const compatta = t => new Date(t).toISOString().slice(0, 19).replace(/[-:T]/g, '');
 
@@ -33,7 +34,7 @@ class Archivio {
       for (let y = da; y <= a; y++) l.push({ id: `${y}/fng.json`, fonte: 'fng', anno: y }, { id: `${y}/cambio-bce.json`, fonte: 'bce', anno: y });
       for (let y = da; y <= a; y++) for (let m = y < PRIMO ? 11 : 1; m <= 12; m++) if (Date.UTC(y, m, 8) < ora) for (const k of Object.keys(COPPIE)) l.push({ id: `${y}/prezzi-${k}-${due(m)}.json`, fonte: 'binance', anno: y, mese: m, mercato: k });
       for (let y = Math.max(da, PRIMO); y <= a; y++) for (let m = 1; m <= 12; m++) if (Date.UTC(y, m, 2) < ora) l.push({ id: `${y}/hn-${due(m)}.json`, fonte: 'hn', anno: y, mese: m });
-      for (let y = Math.max(da, PRIMO); y <= a; y++) for (let n = 0, t = Date.UTC(y, 0, 1); t < Date.UTC(y + 1, 0, 1); n++, t += 7 * G) { const fine = Math.min(t + 7 * G, Date.UTC(y + 1, 0, 1)) - 1000; if (fine + G < ora) l.push({ id: `${y}/gdelt-${due(n)}.json`, fonte: 'gdelt', anno: y, da: t, fine }); }
+      for (let y = Math.max(da, PRIMO); y <= Math.min(a, LIBERO_FINO); y++) for (let t = Date.UTC(y, 0, 1); t < Date.UTC(y + 1, 0, 1) && t + 2 * G < ora; t += G) { const o = new Date(t), m = o.getUTCMonth() + 1, d = o.getUTCDate(); l.push({ id: `${y}/gdelt-${due(m)}${due(d)}.json`, fonte: 'gdelt', anno: y, mese: m, giorno: d }); } // le notizie degli anni chiusi si scaricano quando serviranno
     };
     blocco(PRIMO - 1, LIBERO_FINO); blocco(LIBERO_FINO + 1, annoOra); // il 2019 dà solo novembre e dicembre, per scaldare gli indicatori
     return l.filter(x => !(x.anno >= annoOra && ['fng', 'bce'].includes(x.fonte)));
@@ -56,14 +57,17 @@ class Archivio {
     if (!candele.length || candele.some(k => k.some(v => !Number.isFinite(v)) || k[0] % H || !(k[3] > 0 && k[2] >= k[3]))) throw new Error('binance: candele non valide');
     return { candele };
   }
-  async gdelt(l) { // solo quantità di articoli e tono medio, ora per ora: nessun titolo né testo
-    const ore = {}, q = encodeURIComponent('(bitcoin OR cryptocurrency)');
-    for (const [i, modo] of ['timelinevolraw', 'timelinetone'].entries()) {
-      if (i) await attendi(this.pausa.gdelt);
-      const j = await this.prendi('gdelt', `/api/v2/doc/doc?query=${q}&mode=${modo}&startdatetime=${compatta(l.da)}&enddatetime=${compatta(l.fine)}&format=json`), d = j && j.timeline && j.timeline[0] && j.timeline[0].data;
-      if (!d || !d.length) { if (i) throw new Error('gdelt: tono mancante'); return { ore: {}, vuoto: true }; }
-      for (const x of d) { const t = Date.parse(x.date.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/, '$1-$2-$3T$4:$5:$6Z')); if (!(t % H === 0)) throw new Error('gdelt: i dati non sono a un’ora'); (ore[t] ||= [0, 0, null])[i ? 2 : 0] = x.value; if (!i) ore[t][1] = x.norm || 0; }
-    }
+  // Elenco pubblico degli articoli (GDELT Article List, file da scaricare in blocco dal 1/1/2020). Per ogni ora leggo solo i file dei primi 5 minuti,
+  // un campione sempre uguale (circa un quarto): tengo quanti articoli erano, quanti sulle cripto e il loro tono medio, con lo stesso dizionario dell'app dal vivo.
+  async gdelt(l) {
+    const ore = {}, visti = new Set(), giorno = Date.UTC(l.anno, l.mese - 1, l.giorno), coda = Array.from({ length: 24 * 5 }, (_, i) => giorno + Math.floor(i / 5) * H + (i % 5 + 1) * 60_000);
+    const lavora = async () => { for (let t; (t = coda.shift()) !== undefined;) {
+      const z = await this.prendi('gdelt', `/gdeltv3/gal/${compatta(t)}.gal.json.gz`, 'zip'); if (!z) continue; // in quel minuto non c'è un file
+      const o = ore[Math.floor(t / H) * H] ||= [0, 0, 0]; let testo; try { testo = zlib.gunzipSync(z).toString('utf8'); } catch { throw new Error('gdelt: file rovinato'); }
+      for (const r of testo.split('\n')) { if (!r) continue; o[1]++; if (!CRIPTO.test(r)) continue; let x; try { x = JSON.parse(r); } catch { continue; } const k = String(x.title || '').toLowerCase().trim(); if (!['en', 'it'].includes(x.lang) || !CRIPTO.test(k) || visti.has(k)) continue; visti.add(k); o[0]++; o[2] += tono(k); }
+    } };
+    await Promise.all([lavora(), lavora(), lavora()]); // tre alla volta
+    for (const o of Object.values(ore)) o[2] = o[0] ? +(o[2] / o[0]).toFixed(4) : null;
     return { ore };
   }
   async hn(l) { // titoli letti e subito ridotti a: ora, tono, temi

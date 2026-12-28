@@ -8,7 +8,7 @@ function archivio(andamento, { mercati = ['BTC', 'ETH'], buco = () => false, vol
   const d = cartella('all'), w = (y, n, x) => { fs.mkdirSync(path.join(d, String(y)), { recursive: true }); fs.writeFileSync(path.join(d, String(y), n), JSON.stringify(x)); };
   for (const [y, da] of [[A - 1, 11], [A, 1]]) for (let m = da; m <= 12; m++) for (const k of [...mercati, 'EUR']) { const c = []; for (let t = Date.UTC(y, m - 1, 1); t < Date.UTC(y, m, 1); t += H) { const h = (t - T) / H; if (k !== 'EUR' && buco(h, k)) continue; const a = k === 'EUR' ? 1 : andamento(h, k), b = k === 'EUR' ? 1 : andamento(h + 1, k); c.push([t, a, Math.max(a, b) * 1.0005, Math.min(a, b) * .9995, b, vol(h)]); } w(y, `prezzi-${k}-${due(m)}.json`, { candele: c }); }
   for (const y of [A - 1, A]) { const g = []; for (let t = Date.UTC(y, 0, 1); t < Date.UTC(y + 1, 0, 1); t += G) g.push([t, 20 + Math.round((t - T) / G) % 3 * 25]); w(y, 'fng.json', { giorni: g }); }
-  for (let n = 0; n < 53; n++) { const ore = {}; for (let k = 0; k < 168; k++) { const t = T + (n * 168 + k) * H; if (t < T + 366 * G) ore[t] = [40 + 10 * Math.sin(k), 9000, tono(n * 168 + k)]; } w(A, `gdelt-${due(n)}.json`, { ore }); } return d; }
+  for (let n = 0; n < 366; n++) { const ore = {}, g = new Date(T + n * G); for (let k = 0; k < 24; k++) ore[+g + k * H] = [40 + 10 * Math.sin(k), 9000, tono(n * 24 + k)]; w(A, `gdelt-${due(g.getUTCMonth() + 1)}${due(g.getUTCDate())}.json`, { ore }); } return d; }
 const onda = h => 1000 * (1 + .06 * Math.sin(h / 40) + .02 * Math.sin(h / 7) + .01 * Math.sin(h * 1.3));
 
 avvia('Allenamento', async () => {

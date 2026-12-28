@@ -31,14 +31,14 @@ function cambio(dir, anni) {
 
 // Segnali dalle notizie per ogni ora t: usano solo ore finite da almeno un'ora, come farebbe un'app che le legge dal vivo.
 function notizie(dir, anni, btc, da, a) {
-  const o = new Map(); for (const y of anni) for (let n = 0; n < 54; n++) { const d = leggi(dir, y, `gdelt-${due(n)}.json`); if (d) for (const [t, x] of Object.entries(d.ore)) o.set(+t, x); }
+  const o = new Map(); for (const y of anni) for (let t = Date.UTC(y, 0, 1); t < Date.UTC(y + 1, 0, 1); t += G) { const g = new Date(t), d = leggi(dir, y, `gdelt-${due(g.getUTCMonth() + 1)}${due(g.getUTCDate())}.json`); if (d) for (const [t, x] of Object.entries(d.ore)) o.set(+t, x); }
   const r = new Map(), NO = { pronto: false }; let ultimoImpara = null;
-  const vol = t => { const x = o.get(t); return x ? Math.log1p(x[1] ? x[0] / x[1] * 10_000 : x[0]) : null; }, ton = t => { const x = o.get(t); return x && x[0] >= 3 && Number.isFinite(x[2]) ? x[2] : null; };
+  const vol = t => { const x = o.get(t); return x ? Math.log1p(x[1] ? x[0] / x[1] * 10_000 : x[0]) : null; }, ton = t => { const x = o.get(t); return x && x[0] >= 1 && Number.isFinite(x[2]) ? x[2] : null; };
   for (let t = da; t < a; t += H) {
     const u = t - 2 * H, pv = [], pt = []; for (let k = 1; k <= 72; k++) { const v = vol(u - k * H), w = ton(u - k * H); if (v !== null) pv.push(v); if (w !== null) pt.push(w); }
     const v = vol(u); if (v === null || pv.length < 48) { r.set(t, { notizie: NO, impara: [] }); continue; }
     let n3 = 0, s = 0; for (let k = 0; k < 3; k++) { const x = o.get(u - k * H); if (x) { n3 += x[0]; s += x[0] * (x[2] || 0); } }
-    const z = (v - media(pv)) / Math.max(sd(pv), .1), zTono = n3 >= 6 && pt.length >= 24 ? (s / n3 - media(pt)) / Math.max(sd(pt), .15) : null;
+    const z = (v - media(pv)) / Math.max(sd(pv), .2), zTono = n3 >= 6 && pt.length >= 24 ? (s / n3 - media(pt)) / Math.max(sd(pt), .05) : null;
     // Legame tra segnale e prezzo dell'ora DOPO, negli ultimi 14 giorni già finiti.
     const impara = [['notizie-volume', vol, v], ['notizie-tono', ton, ton(u)]].map(([segnale, f, adesso]) => {
       const A = [], B = []; for (let k = 2; k <= 337; k++) { const h = u - k * H, x = f(h), i = btc.posto.get(h + H); if (x !== null && i > 0 && btc.t[i - 1] === h) { A.push(x); B.push(btc.c[i] / btc.c[i - 1] - 1); } }
