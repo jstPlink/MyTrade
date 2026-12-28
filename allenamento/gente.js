@@ -23,6 +23,8 @@ const perGiorno = (da, a) => { const c = new Map(); return { metti(t, k, n, s) {
 function tweet(casa, anni, da, a) { const r = perGiorno(da, a); for (const y of anni) for (const tipo of ['giorno', 'ora']) { const j = leggi(path.join(casa, `tweet-${tipo}-${y}.json`)); if (j) for (const [h, o] of Object.entries(j.ore)) for (const [k, b] of Object.entries(o)) r.metti(h * 1000, k, b[0], b[1]); } return r; }
 function hacker(storico, anni, da, a) { const r = perGiorno(da, a); for (const y of anni) for (let m = 1; m <= 12; m++) { const j = leggi(path.join(storico, String(y), `hn-${String(m).padStart(2, '0')}.json`)); if (j) for (const [t, v] of j.storie) r.metti(t, 'cripto', 1, v); } return r; }
 
+// Spostamento delle date in cerchio: un numero vale per tutto l'anno; un elenco [{ da, a, k }] (giorni) gira dentro ogni periodo, così i mesi senza dati restano senza dati.
+const girato = (g, k, giorni) => { if (typeof k === 'number') return (g + k) % giorni; const b = k.find(x => g >= x.da && g < x.a); return b ? b.da + (g - b.da + b.k) % (b.a - b.da) : g; };
 const scarto = (x, v, minimo) => v.length < MIN_GIORNI ? null : (x - media(v)) / Math.max(sd(v), minimo);
 // spostato: per la prova contro il caso il segnale si fa scorrere in cerchio dentro l'anno di tanti giorni.
 function apri(casa, storico, anno, permesso, { spostato = 0, fonti = ['reddit', 'twitter', 'hn'] } = {}) {
@@ -39,7 +41,7 @@ function apri(casa, storico, anno, permesso, { spostato = 0, fonti = ['reddit', 
     if (c[0] && prima.length >= 24) { const p3 = c.slice(0, 3).filter(Boolean), n3 = p3.reduce((s, y) => s + y.n, 0), tn = prima.filter(y => y.n >= 3).map(y => y.s / y.n), lv = prima.map(y => Math.log1p(y.n)); vivo = { pronto: true, n: c[0].n, n3, z: (Math.log1p(c[0].n) - media(lv)) / Math.max(sd(lv), .2), zTono: n3 && tn.length >= 5 ? (p3.reduce((s, y) => s + y.s, 0) / n3 - media(tn)) / Math.max(sd(tn), .05) : null }; }
     return { fiducia: usate.length ? media(usate) : null, folla, reddit: tonoR, twitter: tw, hn, n: u ? u.n : 0, di: k, vivo };
   }
-  const giorni = Math.round((fine - inizio) / G), gira = t => { if (!spostato) return t; const g = Math.floor((t - inizio) / G); return inizio + ((g + spostato) % giorni) * G + (t - inizio) % G; };
+  const giorni = Math.round((fine - inizio) / G), gira = t => { if (!spostato) return t; const g = Math.floor((t - inizio) / G); return inizio + girato(g, spostato, giorni) * G + (t - inizio) % G; };
   return { segnale(t, id) { const q = gira(t), k = q + id; let s = memo.get(k); if (!s) memo.set(k, s = vero(q, id)); return s; }, sposta(n) { spostato = n; }, R, T, N };
 }
-module.exports = { apri, Conteggi };
+module.exports = { apri, Conteggi, girato };
