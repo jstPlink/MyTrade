@@ -13,7 +13,7 @@ A ogni modifica su GitHub parte la costruzione dell'immagine (scheda Actions, qu
 ```
 cd /volume1/docker/mytrade && docker compose pull && docker compose up -d
 ```
-Password, chiavi, dati e prove in corso restano. L'app non si aggiorna da sola.
+Password, chiavi, dati e prove in corso restano. L'app non si aggiorna da sola. La versione in uso si legge accanto al titolo.
 
 ### Cambiare la password
 Nel file `.env` modifica la riga `BOT_PASSWORD=`, poi `docker compose up -d`. Tutti i dispositivi dovranno scrivere quella nuova. La riga `BOT_UTENTE`, se c'è, non serve più.
@@ -45,7 +45,7 @@ Meglio collegare Gemini **prima** di premere. Se lo colleghi dopo, parte da solo
 I bot che usano i social hanno bisogno di circa 6 ore di dati: all'inizio stanno fermi e lo scrivono. Se vuoi una gara più equa, aggiorna l'app e avvia la gara il giorno dopo.
 
 ## 5. Tornare a una versione precedente
-Su GitHub, in Packages, ogni versione ha un'etichetta `sha-…`. Aggiungi al file `.env` la riga `IMMAGINE=ghcr.io/jstplink/mytrade:sha-…` e lancia `docker compose up -d`. Per tornare all'ultima, togli la riga.
+Su GitHub, in Packages, ogni versione ha la sua etichetta, per esempio `2.1.0`. Aggiungi al file `.env` la riga `IMMAGINE=ghcr.io/jstplink/mytrade:2.1.0` e lancia `docker compose up -d`. Per tornare all'ultima, togli la riga.
 
 ## Comandi utili
 - Vedere cosa fa: `docker compose logs -f`

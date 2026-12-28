@@ -11,6 +11,7 @@ App locale che lancia bot di trading con denaro **finto** su prezzi **reali** di
 
 ## Pubblicazione
 - Il codice sta su GitHub (`jstPlink/MyTrade`, pubblico). A ogni push su `main` il workflow `docker.yml` lancia i test e pubblica `ghcr.io/jstplink/mytrade:latest`. Il NAS scarica solo l'immagine: `docker compose pull && docker compose up -d`.
+- **Versione (chiesta dall'utente, 28/12/2026): ogni aggiornamento ha il suo numero.** Prima del commit aggiungere in cima a `versioni.json` la nuova voce con le novità in parole semplici: `x.y.Z` correzioni, `x.Y.0` novità, `X.0.0` cambi che toccano dati o uso. Commit che inizia con `vX.Y.Z`, poi tag git uguale. L'app la mostra accanto al titolo e in fondo alla scheda "Analizza e lancia"; l'immagine prende la stessa etichetta.
 - Repository pubblico: mai password, chiavi, indirizzi del NAS, dati o diario.
 - Le strategie sono dentro l'immagine: per aggiungerne una serve un push.
 

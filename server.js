@@ -19,6 +19,7 @@ const { Accesso } = require('./accesso');
 const base = __dirname;
 process.env.BOT_BASE = base; // le strategie, anche quelle congelate, trovano così indicatori.js
 const impostazioni = JSON.parse(fs.readFileSync(path.join(base, 'impostazioni.json'), 'utf8'));
+const versioni = JSON.parse(fs.readFileSync(path.join(base, 'versioni.json'), 'utf8')); // la prima è quella in uso
 const porta = +(process.env.BOT_PORTA || impostazioni.porta);
 // Uso normale: solo questo computer. Su Docker/NAS: BOT_HOST=0.0.0.0 e BOT_PASSWORD obbligatoria (senza, il server non parte).
 const hostAscolto = process.env.BOT_HOST || '127.0.0.1';
@@ -87,7 +88,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url === '/api/stato') {
       return invia(res, 200, {
-        app: 'BotTrading', ora: Date.now(), impostazioni, prezzo: mercato.prezzo, errore: mercato.errore,
+        app: 'BotTrading', versioni, ora: Date.now(), impostazioni, prezzo: mercato.prezzo, errore: mercato.errore,
         candele: mercato.candele.slice(-96).map(c => [c.t, c.chiude]),
         strategie: motore.strategie(), prove: motore.vista(),
       });

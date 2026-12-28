@@ -1,7 +1,7 @@
 # MyTrade su Docker: nessuna dipendenza npm, solo Node.
 FROM node:22-slim
 WORKDIR /app
-COPY *.js impostazioni.json ./
+COPY *.js impostazioni.json versioni.json ./
 COPY public ./public
 COPY strategie ./strategie
 # dati, diario e chiavi stanno FUORI dall'immagine (volumi in docker-compose.yaml)

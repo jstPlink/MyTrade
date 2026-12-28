@@ -142,6 +142,7 @@ button.secondario { background: var(--pista); color: var(--testo); border: 1px s
 header p a { color: inherit; text-decoration: underline; font-weight: 400; }
 
 @media (max-width: 760px) { .tabbar button { font-size: 14px; padding: 10px 4px; } }
+.versione { font-size: 14px; font-weight: 600; color: inherit; opacity: .85; white-space: nowrap; }
 .classifica { background: var(--carta); } .classifica th, .classifica td { padding: 6px 12px; } .classifica button.leggero { color: var(--blu); font-weight: 600; padding: 2px 0; text-align: left; } .scelta-riga { background: var(--pista); } .classifica td { white-space: nowrap; } .classifica td .tenue { display: block; white-space: normal; min-width: 130px; font-size: 13px; }
 #dettaglio { margin-top: 14px; } #lista-finite > details { background: var(--carta); padding: 4px 16px; border-bottom: 1px solid var(--riga); } #lista-finite .prova { margin: 8px 0; }
 .tutte #avvia-tutte { font-size: 18px; padding: 14px 26px; margin-right: 12px; }

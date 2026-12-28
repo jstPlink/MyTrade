@@ -38,13 +38,16 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - id: versione
+        run: echo "v=$(node -p 'require("./versioni.json")[0].v')" >> "$GITHUB_OUTPUT"
       - id: meta
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
-          # "latest" per il NAS, "sha-…" per tornare a una versione precisa
+          # "latest" per il NAS, "1.2.3" (da versioni.json) o "sha-…" per tornare a una versione precisa
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ steps.versione.outputs.v }}
             type=sha
       - uses: docker/build-push-action@v6
         with:
