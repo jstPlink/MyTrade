@@ -271,8 +271,9 @@ $('chiudi-tutte').addEventListener('click', async () => {
 });
 
 // ---------- schede in basso ----------
-const SCHEDE = ['bot', 'mercati', 'settori', 'gemini', 'social', 'pareri', 'simulazione', 'laboratorio'];
+const SCHEDE = ['bot', 'mercati', 'analisi', 'gemini', 'social', 'pareri', 'simulazione', 'laboratorio'];
 function mostra(nome, spostaFuoco) {
+  if (nome === 'settori') { nome = 'analisi'; window.APRI_SETTORI = true; } // vecchio indirizzo
   if (!SCHEDE.includes(nome)) nome = 'bot';
   for (const n of SCHEDE) {
     $('scheda-' + n).hidden = n !== nome;
