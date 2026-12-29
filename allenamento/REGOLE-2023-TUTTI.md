@@ -39,3 +39,12 @@ Twitter finisce il 22 giugno. Di Reddit ci sono solo i post di dicembre. Hacker 
 - ricerca.js: 9d7005273d575a97
 - prova-2023.js: 4472d043faf66f4b
 - laboratorio-motore.js: 5c25df8e0bd55689
+
+## Esito
+
+- **Ricerca**: nel 2023 restano in positivo 24 dei 78 bot (31%) e 40 degli 89 finti (45%). Fisher p = 0,98: la ricerca non aveva trovato nulla di vero. Dei dieci scelti 4 guadagnano con almeno 10 giri, 4 perdono, 2 non comprano mai. L'unico "solido", Fine mese prudente, perde il 22,5%.
+- **Confermati**: solo Griglia 4B (+8,7%, calo 6%, 267 giri, p = 0,001 sotto la soglia 0,0031). Nel 2022 però aveva perso il 15,3% e nel 2020 e 2021 non batteva la Moneta.
+- **Generazioni**: media al mese 1 −6,60%, 2 −0,50%, 3 −0,17%, 4 −0,14%, 4B −0,09%. La 4 è la meno peggio, ma in media nessuna cresce.
+- **Approcci**: 9 su 14 guadagnano, nessuno batte la Moneta con la soglia registrata. **Complessi**: 4 su 12 guadagnano con almeno 10 giri, nessuno batte la Moneta.
+- **Tono dei social**: voto medio −2,57 con il tono, −3,31 senza; date sbagliate −2,83; p = 0,060. Non supera la soglia del 5%.
+- Chi comprava e teneva: Bitcoin +144%, 10 cripto +166%, 10 azioni +102%, SPY +18%.
