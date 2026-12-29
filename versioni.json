@@ -1,4 +1,5 @@
 [
+  { "v": "3.9.0", "data": "2026-12-29", "novita": ["Tutte le tabelle si riordinano: un clic sull’intestazione di una colonna ordina per quella colonna, un secondo clic inverte. Una freccia mostra l’ordine in uso, che resta anche quando i dati si aggiornano."] },
   { "v": "3.8.0", "data": "2026-12-28", "novita": ["Nella Simulazione il confronto con e senza i social sta in alto, subito sotto gli anni, e compare anche nei passi di controllo.", "Se in un anno Reddit è incompleto, la pagina dice quali mesi mancano e mostra a parte i mesi con e senza Reddit."] },
   { "v": "3.7.0", "data": "2026-12-28", "novita": ["Nella Simulazione un nuovo confronto: gli stessi bot con e senza quello che la gente scriveva su Reddit, Twitter e Hacker News. Compare quando la prova è finita."] },
   { "v": "3.6.0", "data": "2026-12-28", "novita": ["La gara può partire da sola a un’ora programmata, una volta sola, anche con il PC spento. Si può annullare dalla pagina.", "I dati storici arrivano fino a oggi e si aggiornano ogni giorno: prezzi, notizie, leva, stablecoin, interessi, inflazione, riunioni della Fed e borsa USA. Dal 2024 restano chiusi all’allenamento."] },
