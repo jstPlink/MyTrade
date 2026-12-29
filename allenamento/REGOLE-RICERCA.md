@@ -9,3 +9,7 @@ Solo simulazione, soldi finti. Richiesta di Plinio: provare tante combinazioni e
 5. **Solido**, tra i positivi: calo massimo sotto il 30% ogni anno; ancora positivo ogni anno con costi doppi; ancora positivo ogni anno senza il mercato che ha reso di più; ancora positivo senza leva; almeno 6 varianti su 10, con i numeri spostati a caso fino al 20%, positive in tutti e tre gli anni.
 6. **Scelta dei dieci**: ordino per voto dell'anno peggiore e prendo un bot solo se i suoi 36 mesi hanno correlazione sotto 0,6 con quelli già presi. Prima i solidi; se non bastano completo con positivi non solidi, e lo dichiaro.
 7. **Limiti**: cercando tra 40.000 bot sugli stessi tre anni i risultati dei dieci sono gonfiati dalla scelta stessa. Nessuna promessa sul futuro: solo un anno mai visto può confermarli. Monete e azioni sono famose oggi.
+
+## Correzione dopo il primo giro
+
+Il primo giro (83 positivi con segnali veri, 94 con segnali spostati) non vale: due risultati erano troppo belli e ho controllato ogni prezzo di vendita. Il motore aveva un errore: se un bot aggiungeva soldi in discesa e aveva lo stop che segue "solo dopo un guadagno", poteva vendere sopra il prezzo di mercato. Corretto il motore, aggiunti un test e `ricerca-verifica.js`. La ricerca è stata rifatta uguale: stessi 40.000 bot, stesse regole, stesse soglie.
