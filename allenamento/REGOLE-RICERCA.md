@@ -13,3 +13,9 @@ Solo simulazione, soldi finti. Richiesta di Plinio: provare tante combinazioni e
 ## Correzione dopo il primo giro
 
 Il primo giro (83 positivi con segnali veri, 94 con segnali spostati) non vale: due risultati erano troppo belli e ho controllato ogni prezzo di vendita. Il motore aveva un errore: se un bot aggiungeva soldi in discesa e aveva lo stop che segue "solo dopo un guadagno", poteva vendere sopra il prezzo di mercato. Corretto il motore, aggiunti un test e `ricerca-verifica.js`. La ricerca è stata rifatta uguale: stessi 40.000 bot, stesse regole, stesse soglie.
+
+## Esito (secondo giro, conti corretti)
+
+- Positivi in tutti e tre gli anni: 78 su 40.000 con i segnali veri, 89 su 40.000 con i segnali spostati. La ricerca non trova più di quanto dia il caso.
+- Scelti guardando solo 2020 e 2021 (3.072): nel 2022 ne restano positivi 0 dei primi 10, 3 dei primi 100, 78 in tutto (2,5%). Tra tutti i bot la quota nel 2022 è 5,8%.
+- Dei 78: 10 reggono costi doppi, 25 reggono senza il loro mercato migliore, 8 reggono con i numeri ritoccati, 1 regge tutto.
