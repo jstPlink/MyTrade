@@ -16,7 +16,7 @@ class Memo extends Map { get size() { return super.size > 1100 ? 999 : 0; } } //
 function carica() { const u = zlib.gunzipSync(fs.readFileSync(R + 'laboratorio.bin.gz')), D = L.leggi(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); D.memo = new Memo(); return D; }
 const breve = x => [+x.totale.toFixed(3), x.n, +x.calo.toFixed(2), +x.voto.toFixed(3), x.ribassi];
 if (!isMainThread && workerData && workerData.ricerca) { const D = carica(); parentPort.on('message', ([da, a]) => { const l = []; for (let s = da; s < a; s++) { const b = genera(s); l.push([s, Y.map(y => breve(L.anno(D, b, y))), Y.map(y => breve(L.anno(D, b, y, spostamento(s, y))))]); } parentPort.postMessage(l); }); }
-module.exports = { genera, carica, breve, caso, Y, R };
+module.exports = { spostamento, genera, carica, breve, caso, Y, R };
 if (isMainThread && require.main === module) { const quanti = +process.argv[2] || 40000, P = +process.argv[3] || 12, passo = 50, t = Date.now(), tutti = []; let da = 0, vivi = P;
   for (let i = 0; i < P; i++) { const w = new Worker(__filename, { workerData: { ricerca: true } }), altro = () => { if (da >= quanti) { w.terminate(); if (!--vivi) fine(); return; } w.postMessage([da, Math.min(quanti, da += passo)]); }; w.on('message', l => { tutti.push(...l); if (tutti.length % 5000 < passo) console.log(tutti.length, Math.round((Date.now() - t) / 1000) + ' s'); altro(); }); w.on('error', e => { console.error(e); process.exit(1); }); altro(); }
   function fine() { tutti.sort((a, b) => a[0] - b[0]); fs.writeFileSync(R + `risultati/ricerca-${quanti}.json`, JSON.stringify(tutti)); console.log('fatto', tutti.length, Math.round((Date.now() - t) / 1000) + ' s'); } }

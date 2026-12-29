@@ -1,11 +1,11 @@
 'use strict';
 // Prepara il file di dati della scheda Laboratorio: prezzi ora per ora in euro, indice della paura, notizie e social già ridotti a due numeri per ora.
-// Solo anni già corsi (2020, 2021, 2022) più 60 giorni di rincorsa. Il 2023 e gli anni dopo non entrano nel file. Mai testi né autori.
+// Solo anni già corsi (dal 2020 al 2023) più 60 giorni di rincorsa. Il 2024 e gli anni dopo non entrano nel file. Mai testi né autori.
 // Uso: node allenamento/laboratorio-dati.js → dati/allenamento/laboratorio.bin.gz (non va su GitHub: si copia sul NAS)
 // Formato: 4 byte con la lunghezza dell'intestazione, intestazione JSON, poi le serie una dopo l'altra. Tempo: indice dell'ora da "da".
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), dati = require('./dati'), gente = require('./gente'), { META } = require('./simula'), { H, G } = dati, CASA = path.join(__dirname, '../dati/allenamento'), ANNI = [2020, 2021, 2022];
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), dati = require('./dati'), gente = require('./gente'), { META } = require('./simula'), { H, G } = dati, CASA = path.join(__dirname, '../dati/allenamento'), ANNI = [2020, 2021, 2022, 2023];
 const AZIONI = { NVDA: 'Nvidia', AAPL: 'Apple', GOOGL: 'Google', AMZN: 'Amazon', META: 'Meta', TSLA: 'Tesla', MSTR: 'MicroStrategy', SPY: 'Borsa USA (SPY)', QQQ: 'Tecnologia (QQQ)', GLD: 'Oro (GLD)' };
-const da = Date.UTC(2020, 0, 1) - 60 * G, fine = Date.UTC(2023, 0, 1), N = (fine - da) / H, serie = [], intesta = { versione: 1, da, ore: N, anni: ANNI, mercati: [], serie: [] };
+const da = Date.UTC(2020, 0, 1) - 60 * G, fine = Date.UTC(2024, 0, 1), N = (fine - da) / H, serie = [], intesta = { versione: 1, da, ore: N, anni: ANNI, mercati: [], serie: [] };
 const metti = (nome, tipo, v) => { const a = tipo === 'f32' ? Float32Array.from(v) : Int16Array.from(v, x => x === null || !Number.isFinite(x) ? -32768 : Math.max(-32000, Math.min(32000, Math.round(x * 100)))); intesta.serie.push([nome, tipo, a.length]); serie.push(Buffer.from(a.buffer)); };
 const D = {}; for (const y of ANNI) { dati.giaCorso(CASA, y); D[y] = dati.apri(CASA + '/storico', y, y); } const di = t => D[Math.max(2020, new Date(t).getUTCFullYear())];
 for (const id of dati.MERCATI) { const o = new Float64Array(N).fill(NaN), h = o.slice(), l = o.slice(), c = o.slice(), v = new Float64Array(N); for (let i = 0; i < N; i++) { const t = da + i * H, s = di(t).mercati[id], p = s && s.posto.get(t); if (p === undefined) continue; o[i] = s.o[p]; h[i] = s.h[p]; l[i] = s.l[p]; c[i] = s.c[p]; v[i] = s.v[p]; } intesta.mercati.push({ id, nome: dati.NOMI[id], tipo: 'cripto', scarto: META[id] }); for (const [k, x] of Object.entries({ o, h, l, c, v })) metti(id + '.' + k, 'f32', x); }

@@ -1,5 +1,5 @@
 'use strict';
-// Motore del Laboratorio: prova un bot fatto di parametri sugli anni 2020, 2021 e 2022. SOLO SIMULAZIONE, soldi finti.
+// Motore del Laboratorio: prova un bot fatto di parametri sugli anni dal 2020 al 2023. SOLO SIMULAZIONE, soldi finti.
 // Gira nel browser, in un processo a parte (laboratorio-lavoro.js): il NAS serve solo il file dei dati e la gara non se ne accorge.
 // Regole dei conti:
 //  - si decide con ciò che si sapeva all'inizio dell'ora e si compra al prezzo di apertura di quell'ora, più scarto e commissione;
@@ -71,7 +71,7 @@
 
   // ---------- dati ----------
   function leggi(buf) { // ArrayBuffer già decompresso
-    const n = new DataView(buf).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); if (T.anni.some(y => y > 2022)) throw new Error('Il file dei dati contiene anni chiusi.'); let p = 4 + n; const s = {};
+    const n = new DataView(buf).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); if (T.anni.some(y => y > 2023)) throw new Error('Il file dei dati contiene anni chiusi.'); let p = 4 + n; const s = {};
     for (const [nome, tipo, l] of T.serie) { s[nome] = tipo === 'f32' ? new Float32Array(buf, p, l) : new Int16Array(buf, p, l); p += Math.ceil(s[nome].byteLength / 4) * 4; } return prepara(T, s);
   }
   function prepara(T, s) {
