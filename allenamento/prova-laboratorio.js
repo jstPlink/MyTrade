@@ -1,0 +1,6 @@
+'use strict';
+// I bot pronti del Laboratorio sui tre anni già corsi. Regole in REGOLE-LABORATORIO.md. Uso: node allenamento/prova-laboratorio.js
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), L = require('../public/laboratorio-motore'), PRONTI = require('../public/laboratorio-pronti'), R = path.join(__dirname, '../dati/allenamento/'), u = zlib.gunzipSync(fs.readFileSync(R + 'laboratorio.bin.gz')), D = L.leggi(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)), Y = [2020, 2021, 2022], fuori = {};
+for (const p of PRONTI) { const r = L.prova(D, p), l = Y.map(y => r[y]), su = l.every(x => x.totale > 0), promosso = su && l.every(x => x.calo < 25 && x.n >= 10) && l.filter(x => x.moneta.p < .05 / 12).length >= 2; for (const x of l) { delete x.giri; delete x.curva; delete x.tieni.curva; } fuori[p.id] = { nome: p.nome, gruppo: p.gruppo, esito: promosso ? 'promosso' : su && l.every(x => x.calo < 30) ? 'da seguire' : 'no', anni: r };
+  console.log(p.nome.padEnd(24), l.map(x => `${x.totale.toFixed(1).padStart(7)}% (tieni ${x.tieni.totale.toFixed(0)}) calo ${x.calo.toFixed(0)} n ${x.n} p ${x.moneta ? x.moneta.p.toFixed(3) : '-'} voto ${x.voto.toFixed(2)}`).join(' | '), fuori[p.id].esito); }
+fs.writeFileSync(R + 'risultati/laboratorio.json', JSON.stringify(fuori));

@@ -128,6 +128,19 @@
       <p class="intro">Prezzi ora per ora e notizie degli anni passati. I bot si allenano un anno alla volta, senza mai vedere gli anni successivi. Dal 2024 in poi i dati restano chiusi.</p>
       <div id="archivio-box"><p class="tenue">Carico…</p></div></section>
   </div>
+
+  <div id="scheda-laboratorio" class="scheda" role="tabpanel" aria-labelledby="tab-laboratorio" hidden>
+    <section id="lab-inizio"><h2>Laboratorio dei bot</h2>
+      <p class="intro">Costruisci un bot con le tue regole e guarda subito come sarebbe andato nel 2020, 2021 e 2022, con soldi finti e prezzi veri. <strong>Attenzione:</strong> più ritocchi un bot sugli stessi anni, più un buon risultato può essere fortuna. Non dice come andrà in futuro.</p>
+      <div class="lab-barra"><label>Bot <select id="lab-scegli"></select></label><button id="lab-nuovo" type="button" class="secondario">Nuovo</button><button id="lab-duplica" type="button" class="secondario">Duplica</button><button id="lab-salva" type="button">Salva</button><button id="lab-elimina" type="button" class="pericolo" hidden>Elimina</button><span id="lab-stato-bot" class="tenue"></span><span id="lab-esito" role="status" class="tenue"></span></div>
+      <label class="spunta"><input id="lab-esame" type="checkbox"> Tieni nascosto il 2022, da usare come esame alla fine</label>
+      <div id="lab-striscia" aria-live="off"></div>
+      <div class="lab-due"><div id="lab-form"></div><div id="lab-resa"><p class="tenue">Carico i dati degli anni passati (5 MB, solo la prima volta)…</p></div></div></section>
+    <section><h2>Tutti i bot a confronto</h2>
+      <p class="intro">I tuoi bot salvati e quelli pronti, provati con le stesse regole. Premi un nome per caricarlo, premi l’intestazione di una colonna per riordinare.</p>
+      <div id="lab-confronto"><p class="tenue">Carico…</p></div>
+      <p class="tenue sotto-tabella">Il 2023 e gli anni dopo sono chiusi. Le monete e le azioni usate sono famose oggi, e questo gonfia i guadagni del 2020 e del 2021. Prezzi delle cripto da Binance Vision, azioni dalla raccolta defeatbeta (licenza ODC-By), solo per uso personale. Dei social si usano solo quantità e tono, mai testi o nomi.</p></section>
+  </div>
 </main>
 <nav class="tabbar" role="tablist" aria-label="Sezioni dell’app">
   <button role="tab" id="tab-bot" aria-controls="scheda-bot" aria-selected="true">Gara <span id="badge-bot" class="badge" hidden></span></button>
@@ -136,6 +149,7 @@
   <button role="tab" id="tab-social" aria-controls="scheda-social" aria-selected="false" tabindex="-1">Social</button>
   <button role="tab" id="tab-pareri" aria-controls="scheda-pareri" aria-selected="false" tabindex="-1">Analista</button>
   <button role="tab" id="tab-simulazione" aria-controls="scheda-simulazione" aria-selected="false" tabindex="-1">Simulazione</button>
+  <button role="tab" id="tab-laboratorio" aria-controls="scheda-laboratorio" aria-selected="false" tabindex="-1">Laboratorio</button>
 </nav>
 <script src="/ordina.js?v={{versione}}"></script>
 <script src="/app.js?v={{versione}}"></script>
@@ -145,5 +159,8 @@
 <script src="/sentimento.js?v={{versione}}"></script>
 <script src="/social-ui.js?v={{versione}}"></script>
 <script src="/simulazione-ui.js?v={{versione}}"></script>
+<script src="/laboratorio-motore.js?v={{versione}}"></script>
+<script src="/laboratorio-pronti.js?v={{versione}}"></script>
+<script src="/laboratorio-ui.js?v={{versione}}"></script>
 </body>
 </html>

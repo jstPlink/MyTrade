@@ -271,7 +271,7 @@ $('chiudi-tutte').addEventListener('click', async () => {
 });
 
 // ---------- schede in basso ----------
-const SCHEDE = ['bot', 'mercati', 'gemini', 'social', 'pareri', 'simulazione'];
+const SCHEDE = ['bot', 'mercati', 'gemini', 'social', 'pareri', 'simulazione', 'laboratorio'];
 function mostra(nome, spostaFuoco) {
   if (!SCHEDE.includes(nome)) nome = 'bot';
   for (const n of SCHEDE) {
@@ -279,6 +279,7 @@ function mostra(nome, spostaFuoco) {
     const t = $('tab-' + n); t.setAttribute('aria-selected', String(n === nome)); t.tabIndex = n === nome ? 0 : -1;
     if (n === nome && spostaFuoco) t.focus();
   }
+  $('tab-' + nome).scrollIntoView({ block: 'nearest', inline: 'center' }); // sul telefono la barra scorre
   if (location.hash !== '#' + nome) history.replaceState(null, '', '#' + nome);
   dispatchEvent(new Event('scheda')); dispatchEvent(new Event('resize')); // i grafici si ridisegnano con la larghezza giusta
 }

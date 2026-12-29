@@ -19,6 +19,7 @@ const { Consulente } = require('./consulente');
 const { Accesso } = require('./accesso');
 const { Archivio } = require('./archivio');
 const { Partenza } = require('./partenza');
+const { Laboratorio } = require('./laboratorio');
 
 const base = __dirname;
 process.env.BOT_BASE = base; // le strategie, anche quelle congelate, trovano così indicatori.js
@@ -59,10 +60,11 @@ const candeleBorsa = async () => { // S&P 500 settimanale da eToro, solo lettura
   const j = await r.json(); return (j.candles[0].candles || j.candles).map(x => [Date.parse(x.fromDate), x.close]);
 };
 const archivio = new Archivio({ dati, candeleBorsa });
+const laboratorio = new Laboratorio({ dati });
 const partenza = new Partenza({ dati, motore, mercati }); // dati storici per l'allenamento: scarica solo se acceso dalla scheda Simulazione
 const chat = new Chat({ gemini, consulente, motore, mercati, diario });
 
-const FILE = { '/simulazione-ui.js': ['simulazione-ui.js', 'text/javascript'], '/mercati-ui.js': ['mercati-ui.js', 'text/javascript'], '/gemini-ui.js': ['gemini-ui.js', 'text/javascript'], '/risorse': ['risorse.html', 'text/html'], '/sentimento.js': ['sentimento-ui.js', 'text/javascript'], '/social-ui.js': ['social-ui.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/ordina.js': ['ordina.js', 'text/javascript'], '/stile.css': ['stile.css', 'text/css'], '/grafici.js': ['grafici.js', 'text/javascript'] };
+const FILE = { '/simulazione-ui.js': ['simulazione-ui.js', 'text/javascript'], '/mercati-ui.js': ['mercati-ui.js', 'text/javascript'], '/gemini-ui.js': ['gemini-ui.js', 'text/javascript'], '/risorse': ['risorse.html', 'text/html'], '/sentimento.js': ['sentimento-ui.js', 'text/javascript'], '/social-ui.js': ['social-ui.js', 'text/javascript'], '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/laboratorio-ui.js': ['laboratorio-ui.js', 'text/javascript'], '/laboratorio-motore.js': ['laboratorio-motore.js', 'text/javascript'], '/laboratorio-pronti.js': ['laboratorio-pronti.js', 'text/javascript'], '/laboratorio-lavoro.js': ['laboratorio-lavoro.js', 'text/javascript'], '/ordina.js': ['ordina.js', 'text/javascript'], '/stile.css': ['stile.css', 'text/css'], '/grafici.js': ['grafici.js', 'text/javascript'] };
 const MINUTI = [5, 15, 60, 240, 1440];
 const testate = tipo => ({ 'content-type': tipo + '; charset=utf-8', 'cache-control': 'no-store' });
 const corto = (k, v) => typeof v === 'number' && !Number.isInteger(v) && v > -1e6 && v < 1e6 ? +v.toPrecision(8) : v;
@@ -122,6 +124,8 @@ const server = http.createServer(async (req, res) => {
       const ex = q.get('extra'); if (ex !== null) { const x = path.join(dir, ex + '.json'); return /^(incroci|esperimenti|gente)-20\d\d$/.test(ex) && fs.existsSync(x) ? manda(res, 200, 'application/json', fs.readFileSync(x, 'utf8')) : invia(res, 404, { errore: 'Risultato non trovato' }); }
       if (n !== null) return /^[1-9]b?$/.test(n) && fs.existsSync(f(n)) ? manda(res, 200, 'application/json', fs.readFileSync(f(n), 'utf8')) : invia(res, 404, { errore: 'Passo non trovato' }); // scritti da allenamento/allena.js
       return invia(res, 200, { archivio: archivio.vista(), passi: [1, '1b', 2, '2b', 3, '3b', 4, '4b', 5, 6].filter(x => fs.existsSync(f(x))).map(x => ({ passo: x, extra: Object.fromEntries(['esperimenti', 'incroci', 'gente'].map(k => [k, path.join(dir, `${k}-${2019 + (x < 5 || (k === 'gente' && typeof x === 'string') ? parseInt(x) : 0)}.json`)]).filter(([, p]) => fs.existsSync(p)).map(([k, p]) => [k, fs.statSync(p).mtimeMs])), quando: fs.statSync(f(x)).mtimeMs, lezioni: fs.existsSync(path.join(dir, `lezioni-${x}.json`)) ? fs.statSync(path.join(dir, `lezioni-${x}.json`)).mtimeMs : null })) }); }
+    if (req.method === 'GET' && url === '/api/laboratorio') return invia(res, 200, laboratorio.vista());
+    if (req.method === 'GET' && url === '/api/laboratorio/dati') { if (!laboratorio.manda(req, res)) invia(res, 404, { errore: 'Manca il file dei dati' }); return; }
     if (req.method === 'GET' && url === '/api/social') return invia(res, 200, social.vista());
     if (req.method === 'GET' && url === '/api/collegamenti') return invia(res, 200, collegamenti());
     if (req.method === 'GET' && url === '/api/note') return invia(res, 200, { note: diario.letti('note.jsonl').slice(-50).reverse() });
@@ -135,7 +139,7 @@ const server = http.createServer(async (req, res) => {
         return invia(res, 200, { mercato: id, minuti, mercati: nomiMercati, candele, operazioni: motore.prove.filter(p => g.has(p.id)).flatMap(p => p.operazioni.map(o => ({ nome: p.nome, t: o.t, tipo: o.tipo, prezzo: o.prezzo }))) }); }
       catch (e) { return invia(res, 502, { errore: 'Kraken non risponde: ' + e.message }); }
     }
-    if (req.method === 'POST' && ['/api/lancia', '/api/lancia-tutte', '/api/ferma', '/api/prolunga', '/api/nota', '/api/prova-collegamento', '/api/scadenza', '/api/chiudi-tutte', '/api/chiedi', '/api/archivio', '/api/annulla-partenza'].includes(url)) {
+    if (req.method === 'POST' && ['/api/lancia', '/api/lancia-tutte', '/api/ferma', '/api/prolunga', '/api/nota', '/api/prova-collegamento', '/api/scadenza', '/api/chiudi-tutte', '/api/chiedi', '/api/archivio', '/api/annulla-partenza', '/api/laboratorio/salva', '/api/laboratorio/elimina'].includes(url)) {
       if (!(req.headers['content-type'] || '').startsWith('application/json')) return invia(res, 415, { errore: 'Formato non valido' });
       let corpo = '';
       for await (const c of req) { corpo += c; if (corpo.length > 1e4) return invia(res, 413, { errore: 'Richiesta troppo grande' }); }
@@ -145,6 +149,8 @@ const server = http.createServer(async (req, res) => {
         if (url === '/api/lancia') return invia(res, 200, { id: motore.lancia(String(d.strategia), d.ore, { budget: d.budget, perditaMaxPct: d.perdita, mercato: d.mercato ?? 'BTC' }).id });
         if (url === '/api/lancia-tutte') return invia(res, 200, motore.lanciaTutte(d.ore ?? 48, { budget: d.budget ?? 500, perditaMaxPct: d.perdita ?? 10, mercati: d.mercati ?? mercati.tutti.map(m => m.id) }));
         if (url === '/api/annulla-partenza') { partenza.annulla(); return invia(res, 200, partenza.vista()); }
+        if (url === '/api/laboratorio/salva') return invia(res, 200, laboratorio.salva(d));
+        if (url === '/api/laboratorio/elimina') return invia(res, 200, laboratorio.elimina(d.id));
         if (url === '/api/scadenza') return invia(res, 200, motore.cambiaScadenza(d.fine));
         if (url === '/api/chiudi-tutte') return d.conferma === true ? invia(res, 200, motore.chiudiTutte()) : invia(res, 400, { errore: 'Manca la conferma.' });
         if (url === '/api/archivio') { if (d.acceso === true) archivio.accendi(); else archivio.pausaAdesso(); return invia(res, 200, { acceso: archivio.acceso }); }
