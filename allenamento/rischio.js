@@ -5,7 +5,7 @@
 // Ribasso: la "regola speculare" di un bot è la stessa regola letta su un mercato allo specchio, dove il prezzo è 1/prezzo: ogni salita diventa una discesa.
 // Anche Bitcoin come guida, il tono delle notizie e l'indice della paura si leggono allo specchio. I soldi invece si contano sul prezzo vero.
 const S = require('./simula'), { Serie, H, G, media } = require('./dati'), imp = require('../impostazioni.json');
-const BUDGET = S.BUDGET, RINCORSA = 720, MINIMO = 10, F = imp.commissionePct / 100, X = imp.scivolamentoPct / 100, LUNGA = 720, MANTIENE = .05, PENALE = .01;
+const BUDGET = S.BUDGET, RINCORSA = 720, MINIMO = 5, F = imp.commissionePct / 100, X = imp.scivolamentoPct / 100, LUNGA = 720, MANTIENE = .05, PENALE = .01;
 // Situazione di oggi. limite: perdita % che ferma la prova (null = mai). importo: 'attuale' o 'massimo'. verso: 'su', 'entrambi', 'giu'.
 const OGGI = { limite: 10, importo: 'attuale', leva: 1, mese: true, verso: 'su', quotaGiu: 1, stopGiu: .15, oreGiu: 240, giornaliero: .0003 };
 
@@ -25,12 +25,12 @@ function corsa(bot, par, D, id, mesi, z, seme) {
   const meta = S.META[id] ?? .001, guida = D.mercati.BTC, sp = z.verso !== 'su' ? specchio(s) : null, gp = z.verso !== 'su' ? specchio(guida) : null, bid = x => x * (1 - meta), ask = x => x * (1 + meta), fuori = [];
   let euro = BUDGET, pos = null, budget = BUDGET; const mem = { su: {}, giu: {} }, versi = bot.dado ? ['su'] : z.verso === 'su' ? ['su'] : z.verso === 'giu' ? ['giu'] : ['su', 'giu']; let i = i0, commissioni = 0;
   const costo = c => { commissioni += c; };
-  const apri = (giu, e, x, t, m) => { e = Math.min(e, euro); if (!(e >= MINIMO)) return null; const px = giu ? bid(x) * (1 - X) : ask(x) * (1 + X), leva = giu ? 1 : z.leva, N = e * leva, pezzi = N / (1 + F) / px; euro = Math.max(0, euro - e); costo(N - N / (1 + F));
-    if (!pos) pos = { giu, pezzi: 0, debito: 0, mio: 0, carico: 0, visti: 0, da: t, entra: px, segnale: s.c[i - 1] }; pos.pezzi += pezzi; pos.mio += e; pos.carico += e; pos.debito += giu ? -(e + pezzi * px * (1 - F)) : N - e; if (giu) costo(pezzi * px * F);
+  const apri = (giu, e, x, t, m) => { e = Math.min(e, euro); if (!(e >= MINIMO)) return null; const px = giu ? bid(x) * (1 - X) : ask(x) * (1 + X), leva = giu ? 1 : z.leva, N = e * leva, pezzi = N / (1 + F) / px; euro = Math.max(0, euro - e); costo(giu ? pezzi * px * F : N - N / (1 + F));
+    if (!pos) pos = { giu, pezzi: 0, debito: 0, mio: 0, carico: 0, visti: 0, da: t, entra: px, segnale: s.c[i - 1] }; pos.pezzi += pezzi; pos.mio += e; pos.carico += e; pos.debito += giu ? -(e + pezzi * px * (1 - F)) : N - e;
     const visti = giu ? e / (1 + F) / (ask(1 / x) * (1 + X)) : pezzi / leva; pos.visti += visti; return { euro: e, btc: visti, prezzo: giu ? ask(1 / x) * (1 + X) : px }; };
-  // Il ribasso paga la commissione due volte come il rialzo: una volta sull'apertura (dentro i pezzi) e una sulla chiusura. Vedi nota in REGOLE-RISCHIO.md.
-  const chiudi = (parte, b, a, t, chiave, finale) => { const q = pos, v = vale(q, b, a) * parte, lordo = q.pezzi * parte * (q.giu ? a : b); if (!finale && lordo < MINIMO) return false; const mio = q.mio * parte; euro += v; costo(lordo * F);
-    r.giri.push({ mercato: id, giu: q.giu, da: q.da, a: t, entra: q.entra, esce: q.giu ? a * (1 + X) : b * (1 - X), pct: (v / mio - 1) * 100, euro: v - mio, uscita: chiave }); if (v < 0) { r.oltre++; r.oltreEuro -= v; }
+  // Ribasso: vende pezzi per e/(1+F) e paga la commissione sull'incasso; alla chiusura li ricompra e paga di nuovo. Costa come un giro al rialzo.
+  const chiudi = (parte, b, a, t, chiave, finale) => { const q = pos, v = vale(q, b, a) * parte, lordo = q.pezzi * parte * (q.giu ? a : b); if (!finale && lordo < MINIMO) return false; const mio = q.mio * parte; euro += v; costo(lordo * (q.giu ? 1 + X : 1 - X) * F);
+    r.giri.push({ mercato: id, giu: q.giu, da: q.da, a: t, entra: q.entra, esce: q.giu ? a * (1 + X) : b * (1 - X), pct: (v / mio - 1) * 100, euro: v - mio, mio: mio / budget, uscita: chiave }); if (v < 0) { r.oltre++; r.oltreEuro -= v; }
     if (parte >= 1 - 1e-9) pos = null; else for (const k of ['pezzi', 'mio', 'carico', 'debito', 'visti']) q[k] *= 1 - parte; return true; };
   // Uscita decisa dal banco e non dal bot: la memoria del bot si pulisce come dopo una sua vendita.
   const pulisci = (g, t, persa) => { for (const k of Object.keys(g)) if (k.startsWith('_')) delete g[k]; if (g.fette) g.fette = []; g.uscito = t; g.persa = persa; };
